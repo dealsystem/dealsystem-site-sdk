@@ -2,12 +2,20 @@
 	"manifestVersion": 1,
 	"files": [
 		{
+			"target": ".claude/skills/aktualisieren/SKILL.md",
+			"source": "claude/skills/aktualisieren/SKILL.md",
+			"sha256": "8bd504fed74ebcc0034e65d363c0e487181200240ac13545747a56ef91ced2be",
+			"previous": []
+		},
+		{
 			"target": ".claude/skills/angebote-einbauen/SKILL.md",
 			"source": "claude/skills/angebote-einbauen/SKILL.md",
-			"sha256": "f332dc780c8a26598b975e43f6878ebe199ace36abdd26ebd6ee351ed6e95822",
+			"sha256": "6a114fa981667cdfcaedb949a93e1951221f789ed3f5299a9089528a24ebabb2",
 			"previous": [
+				"5eaccc2df15860e761181bdb3cafa2a296999f54207d5286788f9bc450c25154",
 				"9c6108fff0ea2317106fc0e793a7645f5eb5024bcbe2e7a3571559e417d0d327",
-				"e8ada47211c5485b5e9cf60b6554f7ce3ee927d9ff02f7e9a75b91b6eefc891a"
+				"e8ada47211c5485b5e9cf60b6554f7ce3ee927d9ff02f7e9a75b91b6eefc891a",
+				"f332dc780c8a26598b975e43f6878ebe199ace36abdd26ebd6ee351ed6e95822"
 			]
 		},
 		{
@@ -46,9 +54,10 @@
 		{
 			"target": ".claude/skills/formular-anbinden/SKILL.md",
 			"source": "claude/skills/formular-anbinden/SKILL.md",
-			"sha256": "17f24d0c8a6955301ce25e8b8b0515bccddc3dba7b146f781910d655c65863a4",
+			"sha256": "d3d1dee95ce8e2d9137f740acd9744a936f110f9b37fadc6b1d276e43e1fddc9",
 			"previous": [
 				"0b2919d101bedbee0512d2aaa6746287a78ecb54258f4d057212f9feef932b20",
+				"17f24d0c8a6955301ce25e8b8b0515bccddc3dba7b146f781910d655c65863a4",
 				"3c112d6c8b20e796be60efaf58ea68c3b7da4d6a79f1d690bbe40fe9d166a48e",
 				"7c66c5dc53e1351a80df3aa28367b0d1c19e7deaf7dc57dbac1e756a4bc21438",
 				"8b1a1848424840b75b7ae71645d9bd036286cff873d164f5162e72deef25873f",
@@ -61,14 +70,18 @@
 		{
 			"target": ".claude/skills/funnel-mehrstufig/BewertungFunnel.svelte",
 			"source": "claude/skills/funnel-mehrstufig/BewertungFunnel.svelte",
-			"sha256": "78416fb75e8b06a9472e1c8b0b3449ca34c6683131c7ae8f7b7b95ab4b557f17",
-			"previous": []
+			"sha256": "a7dbca567bcff0ec494be8c6f8697a942e798d07562efa1e947c6c4161dcad84",
+			"previous": [
+				"705d0db99358c849f48efb9052f1b71b3b0818a164892e32c01e508692a3d428",
+				"78416fb75e8b06a9472e1c8b0b3449ca34c6683131c7ae8f7b7b95ab4b557f17"
+			]
 		},
 		{
 			"target": ".claude/skills/funnel-mehrstufig/SKILL.md",
 			"source": "claude/skills/funnel-mehrstufig/SKILL.md",
-			"sha256": "24cbca672c1f150ae3841ca511754c8669f8c0c0ccfbadbce9bf8bb4f61dd3aa",
+			"sha256": "c48139589113ebbf28fc2007af6cd998abc5a82712a068d9ad6fd192dc349362",
 			"previous": [
+				"24cbca672c1f150ae3841ca511754c8669f8c0c0ccfbadbce9bf8bb4f61dd3aa",
 				"2ac62432dcf74a1ce9740020183ea9509258a665d4e92c46d83a60b66f3cc6d3",
 				"389ca5baa64d93444a532d82c915b672e485944d528a815caced0bbd491341ae",
 				"7e9eb7ff564bd2089065fd891d76f9eb645e0455b31317e94eb3af8d121409b1",
@@ -78,9 +91,11 @@
 		{
 			"target": ".claude/skills/neue-seite/SKILL.md",
 			"source": "claude/skills/neue-seite/SKILL.md",
-			"sha256": "3f1ab818132e295d9ef7f0690a7c3911290813953c6ae9a7b58523645deb6da4",
+			"sha256": "05e1b9ecc28eb9ed8049c2dd4571778ffabd9dbe69b7e2626c74fbee21f84f96",
 			"previous": [
+				"305c950bfbf57b14006ec75cdf7f1f45baa3559bff038c7f04356b54a9851848",
 				"31391653877cd0a4c66aea93ac8680915d481ba3bbc512757181abb040c73811",
+				"3f1ab818132e295d9ef7f0690a7c3911290813953c6ae9a7b58523645deb6da4",
 				"9981a10a604dc6cceb3624f4fe868de67f574de4fc0fc54c584e8c2dbb73c5af",
 				"db7bf1718a4be4ce1db57a13cd897e4218666849417e462f38d28f9328429e09"
 			]
@@ -88,9 +103,10 @@
 		{
 			"target": ".claude/skills/prueffehler-beheben/SKILL.md",
 			"source": "claude/skills/prueffehler-beheben/SKILL.md",
-			"sha256": "540361527657de7ec0f21eeb651c2c4be5dfd72a66f4075e1f0c49737dadc52b",
+			"sha256": "7558c7952833663f72a48ca2d753b81fc34197c62c6e20d2483424a0dfeccf50",
 			"previous": [
 				"02269e1c8bca746ad74f49928ca4711c08ce55040102284406e0c8753cbeca71",
+				"540361527657de7ec0f21eeb651c2c4be5dfd72a66f4075e1f0c49737dadc52b",
 				"739a83f8e0c587f6f0eabd6f6b09fc9f7659a87a2506207af490deb19d7c6723"
 			]
 		},
@@ -110,11 +126,12 @@
 		{
 			"target": ".claude/skills/veroeffentlichen/SKILL.md",
 			"source": "claude/skills/veroeffentlichen/SKILL.md",
-			"sha256": "d90bef01daea9e39e7c1c389af99b03a467aaebeb775786f1b36b1cb42bac5e0",
+			"sha256": "d200bd412b8809c6b6314f5533a5a38fe5775b811d1c9b78a93342a39fe5cc6a",
 			"previous": [
 				"04ec46db1cc600eb598974085de6557cf4ec55a124481bcf35ae061446fe0168",
 				"899d2cef2e5ea6b542d5687d5591c29a02a772226c4bf3b9dad6b3f5b6a9e694",
 				"bf0cafe73c95bf5851fff8f510a89b1968740c6d34108385eabfb82d157fe417",
+				"d90bef01daea9e39e7c1c389af99b03a467aaebeb775786f1b36b1cb42bac5e0",
 				"e77a89ab87335263471448d8c952c74851b449e65084d8e313361533c0f206d3"
 			]
 		},

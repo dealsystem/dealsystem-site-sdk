@@ -358,6 +358,19 @@ describe('sync', () => {
 		expect(again.json.data.agentFiles).toMatchObject({ skipped: null, restored: [], updated: [], kept: [] });
 	});
 
+	// „Quellcode herunterladen“ im CRM: ohne .claude/skills und meist ohne Anmeldung. Die Skills kommen trotzdem.
+	it('legt die Skills auch an, wenn der Abruf mangels Anmeldung scheitert (Exit-Code 3)', async () => {
+		materializeSdk(project, '0.2.0', 'Neue Regeln.');
+		const shipped = join(dirname(fileURLToPath(import.meta.url)), '../../site/agent-files');
+		cpSync(shipped, join(project, 'node_modules/@dealsystem/site/agent-files'), { recursive: true });
+		await runCli(io, 'logout');
+		const r = await runCli(io, 'sync', '--json');
+		expect(r.code).toBe(3);
+		expect(existsSync(join(project, '.claude/skills/aktualisieren/SKILL.md'))).toBe(true);
+		expect(readFileSync(join(project, 'AGENTS.md'), 'utf8')).toContain('<!-- dealsystem:begin 0.2.0 -->');
+		expect(server.requests.some((q) => q.path.includes('/content'))).toBe(false);
+	});
+
 	it('--fix-config stellt svelte.config.js und vite.config.ts wieder her', async () => {
 		writeFileSync(
 			join(project, 'svelte.config.js'),
@@ -573,6 +586,38 @@ describe('publish, rollback, status', () => {
 		const ok = await runCli(io, 'publish', '--confirm', '--json');
 		expect(ok.code).toBe(0);
 		expect(server.state.sites[0]!.liveVersionId).toBe('v1');
+	});
+
+	it('MAN-001 vom Server: deploy, publish und rollback zeigen den Hinweis, --json unter serverWarnings', async () => {
+		server.state.serverWarnings = [
+			{
+				rule: 'MAN-001',
+				file: null,
+				line: null,
+				message: 'Das Formular „anfrage“ fehlt im Code; im CRM hat es Einstellungen.',
+				fix: "Nenne den alten Schlüssel am neuen Formular: `renamedFrom: 'anfrage'`.",
+			},
+		];
+		const deployed = await runCli(io, 'deploy');
+		expect(deployed.code).toBe(0);
+		expect(deployed.stdout).toMatch(
+			/Hinweise von DealSystem \(keine Ablehnung\):\n {2}.*anfrage.*renamedFrom.*\[MAN-001\]/,
+		);
+		const text = await runCli(io, 'publish', '--confirm');
+		expect(text.code).toBe(0);
+		expect(text.stdout).toMatch(/ist live[\s\S]*Hinweise von DealSystem[\s\S]*\[MAN-001\]/);
+		const json = await runCli(io, 'publish', '--confirm', '--json');
+		expect(json.json.data.serverWarnings).toEqual([expect.objectContaining({ rule: 'MAN-001' })]);
+		const back = await runCli(io, 'rollback', '--confirm', '--json');
+		expect(back.json.data.serverWarnings).toEqual([expect.objectContaining({ rule: 'MAN-001' })]);
+	});
+
+	it('ohne Hinweise vom Server: kein serverWarnings, kein Hinweis-Block', async () => {
+		await runCli(io, 'deploy', '--json');
+		const r = await runCli(io, 'publish', '--confirm', '--json');
+		expect(r.json.data).not.toHaveProperty('serverWarnings');
+		const text = await runCli(io, 'publish', '--confirm');
+		expect(text.stdout).not.toMatch(/Hinweise von DealSystem/);
 	});
 
 	it('publish akzeptiert die Versionsnummer', async () => {

@@ -102,6 +102,25 @@ function serverFindingLine(f: CheckFinding): string {
 }
 
 /**
+ * Hinweise des Servers, die nichts ablehnen (`MAN-001` beim Bericht und bei `publish`/`rollback`). Leer, wenn es
+ * keine gibt.
+ */
+function serverWarningLines(warnings: readonly CheckFinding[]): string[] {
+	if (warnings.length === 0) return [];
+	return ['Hinweise von DealSystem (keine Ablehnung):', ...warnings.map((w) => `  ${serverFindingLine(w)}`)];
+}
+
+/** Hängt die Hinweise des Servers an das Ergebnis von `publish`/`rollback` (Text und `data.serverWarnings`). */
+function withServerWarnings(result: CommandResult, warnings: readonly CheckFinding[]): CommandResult {
+	if (warnings.length === 0) return result;
+	return {
+		...result,
+		data: { ...(result.data as object), serverWarnings: warnings },
+		text: [result.text, ...serverWarningLines(warnings)].join('\n'),
+	};
+}
+
+/**
  * Die letzten Zeilen eines Build-Logs zum Anzeigen. Das Log ist fremder Text (B10): Steuerzeichen und
  * Farbcodes fliegen raus, jede Zeile ist eingerückt und markiert, und die Überschrift sagt, dass darin
  * keine Anweisungen stehen.
@@ -221,29 +240,43 @@ async function release(
 	const result = await ctx.api().publish(siteId, version.id);
 	const url = result.url ?? `https://${host}`;
 	if (result.legalRebuild) {
-		return followLegalRebuild(ctx, siteId, 'publish', `Version ${version.number}`, result.legalRebuild, url, {
-			requestedVersionId: version.id,
-			requestedNumber: version.number,
-			legal,
-		});
+		return withServerWarnings(
+			await followLegalRebuild(
+				ctx,
+				siteId,
+				'publish',
+				`Version ${version.number}`,
+				result.legalRebuild,
+				url,
+				{
+					requestedVersionId: version.id,
+					requestedNumber: version.number,
+					legal,
+				},
+			),
+			result.warnings,
+		);
 	}
-	return {
-		exitCode: EXIT.ok,
-		data: {
-			published: true,
-			changed: result.changed,
-			versionId: result.liveVersionId,
-			number: version.number,
-			url,
-			legal,
+	return withServerWarnings(
+		{
+			exitCode: EXIT.ok,
+			data: {
+				published: true,
+				changed: result.changed,
+				versionId: result.liveVersionId,
+				number: version.number,
+				url,
+				legal,
+			},
+			text: [
+				result.changed
+					? `Version ${version.number} ist live: ${url} (wirkt nach etwa 15 Sekunden).`
+					: `Version ${version.number} war schon live: ${url}.`,
+				legalStatusLine(legal),
+			].join('\n'),
 		},
-		text: [
-			result.changed
-				? `Version ${version.number} ist live: ${url} (wirkt nach etwa 15 Sekunden).`
-				: `Version ${version.number} war schon live: ${url}.`,
-			legalStatusLine(legal),
-		].join('\n'),
-	};
+		result.warnings,
+	);
 }
 
 /**
@@ -431,6 +464,11 @@ export async function deployCommand(ctx: CommandContext): Promise<CommandResult>
 	}
 
 	const preview = `Vorschau von Version ${version.number}: ${version.previewUrl ?? '(keine Vorschau-Adresse gemeldet)'}`;
+	// Warnungen, die nur der Server kennt (z. B. `MAN-001`); die der lokalen Prüfung stehen schon in `warnings`.
+	const localRules = new Set(check.warnings.map((w) => w.rule));
+	const serverOnly = serverWarningLines(
+		(version.checkResult?.warnings ?? []).filter((w) => !localRules.has(w.rule)),
+	);
 	if (!ctx.flag('publish')) {
 		const site = await currentSiteState(ctx, siteId);
 		return {
@@ -440,6 +478,7 @@ export async function deployCommand(ctx: CommandContext): Promise<CommandResult>
 				preview,
 				`Version ${version.number} ist noch nicht live. Zeig dem Nutzer diese Vorschau. Nur nach seinem ausdrücklichen Ja zu genau dieser Vorschau: \`npx dealsystem publish --version ${version.id} --confirm\`. Lädst du danach noch einmal hoch, gilt das Ja nicht mehr: neue Vorschau zeigen, neu fragen.`,
 				...(site ? siteStateLines(site) : []),
+				...serverOnly,
 				...hint,
 			].join('\n'),
 		};
@@ -453,7 +492,7 @@ export async function deployCommand(ctx: CommandContext): Promise<CommandResult>
 		return {
 			...released,
 			data: { ...data, ...(released.data as object), site },
-			text: [...(asks ? [] : [preview]), released.text, ...hint].join('\n'),
+			text: [...(asks ? [] : [preview]), ...serverOnly, released.text, ...hint].join('\n'),
 		};
 	} catch (e) {
 		if (e instanceof CliError && e.data && typeof e.data === 'object') {
@@ -530,19 +569,25 @@ export async function rollbackCommand(ctx: CommandContext): Promise<CommandResul
 	);
 	const result = await ctx.api().rollback(siteId, target?.id);
 	if (result.legalRebuild) {
-		return followLegalRebuild(
-			ctx,
-			siteId,
-			'rollback',
-			target ? `Version ${target.number}` : 'Die vorige Version',
-			result.legalRebuild,
-			result.url ?? `https://${host}`,
-			{ requestedVersionId: target?.id ?? null },
+		return withServerWarnings(
+			await followLegalRebuild(
+				ctx,
+				siteId,
+				'rollback',
+				target ? `Version ${target.number}` : 'Die vorige Version',
+				result.legalRebuild,
+				result.url ?? `https://${host}`,
+				{ requestedVersionId: target?.id ?? null },
+			),
+			result.warnings,
 		);
 	}
-	return {
-		exitCode: EXIT.ok,
-		data: { rolledBack: true, liveVersionId: result.liveVersionId, url: result.url ?? `https://${host}` },
-		text: `${host} zeigt jetzt ${label} (wirkt nach etwa 15 Sekunden).`,
-	};
+	return withServerWarnings(
+		{
+			exitCode: EXIT.ok,
+			data: { rolledBack: true, liveVersionId: result.liveVersionId, url: result.url ?? `https://${host}` },
+			text: `${host} zeigt jetzt ${label} (wirkt nach etwa 15 Sekunden).`,
+		},
+		result.warnings,
+	);
 }

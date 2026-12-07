@@ -58,6 +58,9 @@ describe('Beispiel-Funnel „Immobilie bewerten lassen“', () => {
 		expect(screen.getByText('Schritt 1 von 4')).toBeInTheDocument();
 		expect(screen.getByRole('progressbar', { name: 'Fortschritt' })).toHaveAttribute('value', '1');
 		expect(screen.queryByRole('button', { name: 'Zurück' })).toBeNull();
+		expect(screen.queryByRole('link', { name: 'Datenschutzerklärung' })).toBeNull();
+		// Angezeigt wird die Beschriftung, der Wert ist technisch.
+		expect(screen.getByRole('option', { name: 'Grundstück' })).toHaveAttribute('value', 'grundstueck');
 
 		await user.selectOptions(screen.getByLabelText(/Art der Immobilie/), 'Wohnung');
 		await user.click(screen.getByRole('button', { name: 'Weiter' }));
@@ -71,6 +74,11 @@ describe('Beispiel-Funnel „Immobilie bewerten lassen“', () => {
 		await user.selectOptions(screen.getByLabelText(/^Zustand/), 'Gepflegt');
 		await user.click(screen.getByRole('button', { name: 'Weiter' }));
 		await waitFor(() => expect(heading()).toHaveTextContent('Wohin dürfen wir die Einschätzung schicken?'));
+		// Datenschutz-Hinweis über dem Absenden, wie in <LeadForm>.
+		expect(screen.getByRole('link', { name: 'Datenschutzerklärung' })).toHaveAttribute(
+			'href',
+			'/datenschutz',
+		);
 
 		await user.type(screen.getByLabelText(/Nachname/), 'Muster');
 		await user.type(screen.getByLabelText(/E-Mail/), 'erika@beispiel.de');
@@ -85,10 +93,10 @@ describe('Beispiel-Funnel „Immobilie bewerten lassen“', () => {
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 		const body = JSON.parse(String(fetchSpy.mock.calls[0]![1]!.body));
 		expect(body.data).toEqual({
-			objektart: 'Wohnung',
+			objektart: 'wohnung',
 			wohnflaeche: '85',
 			plz: '04109',
-			zustand: 'Gepflegt',
+			zustand: 'gepflegt',
 			lastName: 'Muster',
 			email: 'erika@beispiel.de',
 			quelle: 'Bewertungsrechner',
@@ -111,7 +119,7 @@ describe('Beispiel-Funnel „Immobilie bewerten lassen“', () => {
 		await user.type(screen.getByLabelText(/Wohnfläche/), '140');
 		await user.click(screen.getByRole('button', { name: 'Zurück' }));
 		await waitFor(() => expect(heading()).toHaveFocus());
-		expect(screen.getByLabelText(/Art der Immobilie/)).toHaveValue('Haus');
+		expect(screen.getByLabelText(/Art der Immobilie/)).toHaveValue('haus');
 		await user.click(screen.getByRole('button', { name: 'Weiter' }));
 		expect(screen.getByLabelText(/Wohnfläche/)).toHaveValue('140');
 	});

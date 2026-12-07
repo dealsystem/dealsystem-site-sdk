@@ -14,7 +14,7 @@ Nachschlagen: `node_modules/@dealsystem/site/docs/komponenten.md`, `gestaltung.m
 3. Jede Seite beginnt mit `<Seo title="…" description="…" />` (Import aus `@dealsystem/site`): ein eigener
    Titel und eine eigene Beschreibung. Nicht `<title>` oder `meta description` in `<svelte:head>` schreiben,
    sonst wirkt nicht, was der Kunde unter Eigene Website → Einstellungen → Google und Teilen einträgt
-   (`seo.md`).
+   (`seo.md`). Hat die Seite ein Titelbild, gib es als `image` mit, sonst zeigt WhatsApp beim Teilen nur Text.
 4. Genau eine Überschrift der ersten Ebene (`as="h1"`), darunter `h2`, dann `h3`.
 5. Jeder sichtbare Text, auch eine kurze Überschrift wie „Anfahrt“, ist ein `<Text>` (kurz) oder
    `<RichText>` (formatiert) mit festem `key` nach dem
@@ -24,6 +24,8 @@ Nachschlagen: `node_modules/@dealsystem/site/docs/komponenten.md`, `gestaltung.m
    Kunde ihn später selbst ändern. Erfinde keine Fakten über das Unternehmen und keine Leistungsversprechen
    („fester Ansprechpartner“, „keine Provision“, „Antwort in 24 Stunden“), die der Kunde nicht genannt hat.
    Mehrzeilige Texte: `default={'Zeile 1\nZeile 2'}` in geschweiften Klammern, nie `default="…\n…"`.
+   Einen `key`, der schon live war, änderst du nur mit `renamedFrom="alter.key"` daneben (nicht `aliases`),
+   sonst geht der Text des Kunden aus dem CRM verloren. `renamedFrom` bleibt stehen.
 6. Bilder nur mit `<MediaImage>` und beschreibendem `alt`. Fotos, die der Kunde selbst tauschen will
    (Porträt, Team, Titelbild), baust du als Bild-Slot ein: `<MediaImage key="…" default={bild} alt="…"
 label="…" group="…" />`, alles außer `default` als feste Zeichenkette (`gestaltung.md`, „Bilder“). Sag ihm:

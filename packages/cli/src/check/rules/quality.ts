@@ -421,9 +421,11 @@ const cnt003 = sourceRule('CNT-003', (ctx) => {
 
 // ------------------------------------------------------------------ CNT-004
 
-/** Tags, die `<Seo>` setzt. Stehen sie zusätzlich im Kopf der Seite, gibt es sie doppelt. */
+/** Tags, die `<Seo>` bzw. `<SiteHead>` setzen. Stehen sie zusätzlich im Kopf der Seite, gibt es sie doppelt. */
 function seoTag(name: string, attrs: Map<string, string | true | null>): string | null {
 	if (name === 'title') return '<title>';
+	if (name === 'link' && String(attrs.get('rel') ?? '').toLowerCase() === 'canonical')
+		return '<link rel="canonical">';
 	if (name !== 'meta') return null;
 	const meta = String(attrs.get('name') ?? attrs.get('property') ?? '').toLowerCase();
 	if (meta === 'description' || meta.startsWith('og:') || meta.startsWith('twitter:'))
@@ -443,11 +445,18 @@ const cnt004 = sourceRule('CNT-004', (ctx) => {
 			const tag = seoTag(el.name.toLowerCase(), attrs);
 			if (!tag) continue;
 			out.push(
-				ctx.at(
-					path,
-					el.start,
-					`\`${tag}\` steht fest in \`<svelte:head>\` von \`${path}\`. Was der Kunde unter Eigene Website → Einstellungen → Google und Teilen einträgt, wirkt hier nicht, und mit \`<Seo>\` stünde der Tag doppelt da.`,
-				),
+				tag === '<link rel="canonical">'
+					? ctx.at(
+							path,
+							el.start,
+							`\`${tag}\` steht fest in \`<svelte:head>\` von \`${path}\`. \`<${COMPONENT.siteHead}>\` setzt ihn schon auf jeder Seite (Hauptadresse der Website und Pfad); so gäbe es ihn doppelt.`,
+							`Entferne den Link; \`<${COMPONENT.siteHead}>\` im Layout setzt ihn.`,
+						)
+					: ctx.at(
+							path,
+							el.start,
+							`\`${tag}\` steht fest in \`<svelte:head>\` von \`${path}\`. Was der Kunde unter Eigene Website → Einstellungen → Google und Teilen einträgt, wirkt hier nicht, und mit \`<Seo>\` stünde der Tag doppelt da.`,
+						),
 			);
 		}
 	}
@@ -470,6 +479,15 @@ const cnt004 = sourceRule('CNT-004', (ctx) => {
 			message:
 				'Der Favicon-Link steht in `src/app.html`. Lädt der Kunde im CRM ein Favicon hoch, gäbe es zwei.',
 			fix: 'Entferne den Link aus `src/app.html` und gib das Favicon `<SiteHead favicon="/favicon.svg" />` mit.',
+		});
+	}
+	const canonical = appHtml ? /<link\b[^>]*\brel=["']?canonical\b/i.exec(appHtml) : null;
+	if (appHtml && canonical) {
+		out.push({
+			file: 'src/app.html',
+			line: appHtml.slice(0, canonical.index).split('\n').length,
+			message: `Ein canonical-Link steht in \`src/app.html\`. \`<${COMPONENT.siteHead}>\` setzt ihn schon je Seite; so gäbe es zwei, einer davon falsch.`,
+			fix: `Entferne den Link aus \`src/app.html\`; \`<${COMPONENT.siteHead}>\` im Layout setzt ihn.`,
 		});
 	}
 	return out;

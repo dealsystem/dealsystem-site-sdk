@@ -101,6 +101,11 @@ export interface ReleaseResult {
 	 * weitere Bestätigung live. Ohne `release` und ohne `legalRebuild` war die Version schon live.
 	 */
 	legalRebuild: { versionId: string; number: number | null; message: string | null } | null;
+	/**
+	 * Hinweise des Servers zum Live-Stand, keine Ablehnung (`MAN-001`: ein Schlüssel mit Daten im CRM fehlt im Code,
+	 * ohne `renamedFrom`). Ältere Server senden keine: `[]`.
+	 */
+	warnings: CheckFinding[];
 }
 
 /** Workspace und Nutzer hinter dem Token (`GET /api/v1/meta/whoami`). */

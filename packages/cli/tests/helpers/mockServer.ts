@@ -58,6 +58,14 @@ export interface MockState {
 	publishError: { status: number; code: string; message: string; [extra: string]: unknown } | null;
 	/** Wie der Core bei einer Version ohne Rechtstexte im Schnappschuss: 202, nichts live, Inhalts-Version `v-legal`. */
 	publishLegalRebuild: boolean;
+	/** Hinweise in der Antwort von publish/rollback und im Prüfergebnis fertiger Versionen (wie `MAN-001`). */
+	serverWarnings: {
+		rule: string;
+		file: string | null;
+		line: number | null;
+		message: string;
+		fix: string | null;
+	}[];
 	/** Endzustand des Neubaus und wie viele Abrufe er braucht. */
 	legalRebuildFinal: 'ready' | 'rejected' | 'failed';
 	legalRebuildPolls: number;
@@ -188,6 +196,7 @@ export async function startMockServer(): Promise<MockServer> {
 		logExcerpt: 'vite build: Fehler',
 		publishError: null,
 		publishLegalRebuild: false,
+		serverWarnings: [],
 		legalRebuildFinal: 'ready',
 		legalRebuildPolls: 2,
 		refreshCount: 0,
@@ -485,7 +494,12 @@ export async function startMockServer(): Promise<MockServer> {
 						version.previewUrl = `https://muster--${version.id}tok.sites.example`;
 					if (version.status === 'rejected') version.checkResult = state.rejectedCheck;
 					if (version.status === 'ready')
-						version.checkResult = { passed: true, ruleSetVersion: '1', errors: [], warnings: [] };
+						version.checkResult = {
+							passed: true,
+							ruleSetVersion: '1',
+							errors: [],
+							warnings: state.serverWarnings,
+						};
 					if (version.status === 'ready' && version.releaseOnReady) site.liveVersionId = version.id;
 				}
 				return reply(200, { data: full(version) });
@@ -571,6 +585,7 @@ export async function startMockServer(): Promise<MockServer> {
 						release: unchanged
 							? null
 							: { versionId: target.id, kind: rest[0], createdAt: '2026-11-17T10:00:00Z' },
+						warnings: state.serverWarnings,
 					},
 				});
 			}

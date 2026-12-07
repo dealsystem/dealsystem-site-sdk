@@ -17,3 +17,4 @@ Beginne mit agents-block.md. Die übrigen Seiten sind Nachschlagewerke zu je ein
 - [seo.md](seo.md): Titel, Vorschaubild, Favicon, noindex
 - [regeln.md](regeln.md): Prüfregeln mit Korrektur
 - [befehle.md](befehle.md): Befehle mit Optionen
+- [upgrade.md](upgrade.md): neue Hauptversion

@@ -14,7 +14,9 @@ mit `createLeadClient()` und `createFunnelState()`. Nie mit eigenem `fetch`, nie
 ## Ablauf
 
 1. Formular in `dealsystem.config.ts` unter `funnels` anlegen, mit allen Feldern aller Schritte. Ein Feld mit
-   `standardField: 'email'` oder `'phone'` ist Pflicht. Versteckte Felder (`type: 'hidden'`) füllt das SDK
+   `standardField: 'email'` oder `'phone'` ist Pflicht. Auswahlwerte als `{ value, label }`: `value` technisch
+   und stabil (`wohnung`, Kleinbuchstaben, Ziffern, `_`, `-`), `label` frei änderbar. Die Oberfläche zeigt
+   `label` und sendet `value` (`normalizeOptions(feld.options)`). Versteckte Felder (`type: 'hidden'`) füllt das SDK
    selbst, z. B. `{ name: 'partner', type: 'hidden', from: { query: 'partner' } }` für `?partner=…`.
 2. Optional `crm` am Formular: Vorschlag, was im CRM passiert (`createDeal`, `pipeline`, `stage`,
    `dealName`, `tags`, `leadSource`, `confirmation`). Namen müssen so im CRM existieren; das CRM legt nichts an
@@ -28,6 +30,8 @@ mit `createLeadClient()` und `createFunnelState()`. Nie mit eigenem `fetch`, nie
      zeigen (`QUA-008` warnt sonst)
    - bei `result.dryRun` (Vorschau oder Testlauf unter `npm run dev`) einen Hinweis „geprüft, aber nicht
      gespeichert“
+   - über dem Absenden den Datenschutz-Hinweis mit Link auf `/datenschutz`, wie im Beispiel. `<LeadForm>` bringt
+     ihn selbst mit, eine eigene Oberfläche nicht. Nicht weglassen, nicht als änderbaren `<Text>`.
 4. Barrierefreiheit:
    - Jeder Schritt hat eine Überschrift mit `tabindex="-1"`; nach „Weiter“ und „Zurück“ bekommt sie den Fokus.
    - Fortschritt sichtbar und vorlesbar: „Schritt 2 von 4“ und `<progress>`.
@@ -57,11 +61,21 @@ bewertung: {
 	label: 'Bewertung',
 	fields: [
 		{ name: 'objektart', type: 'select', label: 'Art der Immobilie', required: true,
-			options: ['Wohnung', 'Haus', 'Mehrfamilienhaus', 'Grundstück'] },
+			options: [
+				{ value: 'wohnung', label: 'Wohnung' },
+				{ value: 'haus', label: 'Haus' },
+				{ value: 'mehrfamilienhaus', label: 'Mehrfamilienhaus' },
+				{ value: 'grundstueck', label: 'Grundstück' },
+			] },
 		{ name: 'wohnflaeche', type: 'text', label: 'Wohnfläche in m²', required: true, maxLength: 6, placeholder: 'z. B. 85' },
 		{ name: 'plz', type: 'text', label: 'Postleitzahl', required: true, maxLength: 5 },
 		{ name: 'zustand', type: 'select', label: 'Zustand', required: true,
-			options: ['Neuwertig', 'Gepflegt', 'Renovierungsbedürftig', 'Sanierungsbedürftig'] },
+			options: [
+				{ value: 'neuwertig', label: 'Neuwertig' },
+				{ value: 'gepflegt', label: 'Gepflegt' },
+				{ value: 'renovierung', label: 'Renovierungsbedürftig' },
+				{ value: 'sanierung', label: 'Sanierungsbedürftig' },
+			] },
 		{ name: 'baujahr', type: 'text', label: 'Baujahr (ungefähr)', maxLength: 4 },
 		{ name: 'firstName', type: 'text', label: 'Vorname', standardField: 'firstName' },
 		{ name: 'lastName', type: 'text', label: 'Nachname', standardField: 'lastName', required: true },

@@ -2,7 +2,7 @@
 
 # dealsystem.config.ts (@dealsystem/site/config)
 
-Eine Datei beschreibt die Seite: ihre Kennung, die Sammlungen (Inhalte aus dem CMS) und die Formulare.
+Eine Datei beschreibt die Seite: ihre Kennung, die Sammlungen (Einträge unter Eigene Website → Inhalte) und die Formulare.
 Felder eines Formulars stehen nur hier. Nach einer Änderung an Sammlungen: `npx dealsystem sync`.
 
 ### defineSite()

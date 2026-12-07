@@ -1,7 +1,13 @@
 # Vertrag: Formular-Einstellungen aus dem Code (Paket C2, Core-PR #963)
 
-Das SDK meldet je Formular im Manifest (`.dealsystem/manifest.json`, `funnels[]`, `manifestVersion` bleibt `1`)
-zusätzlich zu `key`, `label` und `fields`:
+Das SDK meldet je Formular im Manifest (`.dealsystem/manifest.json`, `funnels[]`) zusätzlich zu `key`, `label` und
+`fields`, was unten steht.
+
+**Fassung:** Ab SDK 1.0 `manifestVersion: 2` mit `reads: { snapshot: [1] }`. Neu gegenüber Fassung 1: `options`
+an Feldern stehen immer als `{ value, label }` (Kurzform `'Wohnung'` → `{ value: 'Wohnung', label: 'Wohnung' }`),
+`renamedFrom: string[]` an Formular, Feld, Buchung, Sammlung und Sammlungsfeld (fehlt ohne frühere Namen; am Slot
+weiter unter `aliases`). Der Core liest Fassung 1 nur noch für Inhalts-Rebuilds alter Code-Versionen. Vertrag:
+`docs/entscheidungen/self-service-vertrag.md` im Core.
 
 ## Grenze: höchstens **50 Felder** je Formular
 

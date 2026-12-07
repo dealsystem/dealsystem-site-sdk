@@ -67,6 +67,12 @@ Ab 1.0 gilt SemVer; verlangt `@dealsystem/site ^1.0.0`. `--json` ändert sich nu
   nennt die Hauptadresse und erwähnt Rechtstexte nur, wenn wirklich etwas fehlt. Bei `status` steht `site` wie
   bisher mit allen Angaben der Seite, dazu diese Felder; `site.liveVersion` ist jetzt die Nummer (Kennung:
   `liveVersionId`, Einzelheiten: `versions`).
+- **Hinweise des Servers zum Live-Stand:** `publish` und `rollback` zeigen die `warnings` der Antwort (z. B.
+  `MAN-001`: ein Schlüssel mit Daten im CRM fehlt im Code, ohne `renamedFrom`) unter „Hinweise von DealSystem
+  (keine Ablehnung)“, mit `--json` als `data.serverWarnings` (fehlt, wenn es keine gibt). `deploy` zeigt Warnungen
+  der fertigen Version, die die lokale Prüfung nicht kennt, genauso.
+- **`sync` stellt Skills und AGENTS.md-Block zuerst her**, vor dem Abruf aus dem CRM: Nach „Quellcode
+  herunterladen“ oder auf einem neuen Rechner kommen sie auch dann zurück, wenn die Anmeldung fehlt (Exit-Code 3).
 - **Upload-Liste aus dem SDK:** `deploy` und `check` lesen `@dealsystem/site/project.json` aus dem installierten SDK
   des Projekts; die eigene Liste (jetzt mit `CLAUDE.md`) gilt nur noch als Rückfall. Dateien direkt im
   Projektordner, die nicht mitgehen (ohne Punkt-Dateien), nennt `deploy` als Hinweis
@@ -90,6 +96,8 @@ Ab 1.0 gilt SemVer; verlangt `@dealsystem/site ^1.0.0`. `--json` ändert sich nu
     Wortteil oder am Ende eines Kompositums wie „Kaltmiete“), meldet: „Nutze `type: 'number'`, sonst lässt sich
     nicht nach … sortieren oder filtern.“ Nicht bei „Preisinfo“, „Preis-Hinweis“, „Preis auf Anfrage“ oder
     „Badezimmer“. Nur eine Warnung, der Regelsatz bleibt 3.
+  - **`CNT-004` meldet einen eigenen `<link rel="canonical">`** in `<svelte:head>` einer Route oder in `src/app.html`:
+    `<SiteHead>` setzt ihn ab 1.0 selbst. Nur eine Warnung, der Regelsatz bleibt 3.
   - `SEC-008` nimmt `PUBLIC_DEALSYSTEM_API` als Pfad (`/_ds/api`) als gleiche Herkunft (`connect-src 'self'`).
 - **`QUA-001`, `A11Y-009` und `deploy`** raten nicht mehr „lege Videos im CRM ab“ bzw. „Nutze `<MediaVideo>`“,
   sondern YouTube oder Vimeo mit `<Embed>`. Ein Rahmen ohne `title` verweist auf `<Embed>`. Nur Texte; was die

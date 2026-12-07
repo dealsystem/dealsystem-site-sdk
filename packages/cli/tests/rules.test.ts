@@ -1506,10 +1506,10 @@ const CASES: Record<string, RuleCase[]> = {
 		{
 			stage: S,
 			pass: [
-				// Eigener Kopf ohne die Tags von <Seo> ist in Ordnung.
+				// Eigener Kopf ohne die Tags von <Seo> und <SiteHead> ist in Ordnung.
 				{
 					'src/routes/+page.svelte': homePage(
-						'<svelte:head>\n\t<link rel="canonical" href="https://muster.de/" />\n</svelte:head>\n<Text key="start.titel" default="Willkommen" as="h1" />',
+						'<svelte:head>\n\t<meta name="theme-color" content="#1a1a1a" />\n</svelte:head>\n<Text key="start.titel" default="Willkommen" as="h1" />',
 					),
 				},
 			],
@@ -1682,6 +1682,26 @@ describe('CNT-004: Titel und Favicon aus dem CRM', () => {
 		]);
 		expect(found[0]!.message).toContain('Google und Teilen');
 		expect(found[0]!.fix).toContain('<Seo title="…" description="…" />');
+	});
+
+	// Ab SDK 1.0 setzt <SiteHead> den canonical-Link; ein eigener aus 0.2.x stünde doppelt da.
+	it('meldet einen eigenen canonical-Link im Kopf und in app.html, mit Rat zu <SiteHead>', async () => {
+		const found = (
+			await findingsFor('source', {
+				'src/routes/+layout.svelte':
+					'<script lang="ts">\n\timport { SiteHead } from \'@dealsystem/site\';\n\tlet { children } = $props();\n</script>\n\n<svelte:head>\n\t<link rel="canonical" href="https://muster.de/" />\n</svelte:head>\n<SiteHead />\n{@render children()}\n',
+				'src/app.html':
+					'<!doctype html>\n<html lang="de">\n<head>\n<link rel="canonical" href="https://muster.de/" />\n%sveltekit.head%\n</head>\n<body>%sveltekit.body%</body>\n</html>\n',
+			})
+		).filter((f) => f.rule === 'CNT-004');
+		expect(found.map((f) => [f.severity, f.file, f.line])).toEqual([
+			['warning', 'src/app.html', 4],
+			['warning', 'src/routes/+layout.svelte', 7],
+		]);
+		for (const f of found) {
+			expect(f.message).toContain('<SiteHead>');
+			expect(f.fix).toMatch(/Entferne den Link/);
+		}
 	});
 });
 

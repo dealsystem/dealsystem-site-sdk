@@ -84,7 +84,8 @@ Nie `<img>` schreiben, immer `<MediaImage>` (`A11Y-002`).
 - **So erklärst du es dem Kunden, in dieser Reihenfolge:** Erst baust du den Platz für das Bild ein, dann
   lädst du die Seite hoch, danach kann er das Bild im CRM unter Eigene Website → Inhalte selbst tauschen.
   Vorher gibt es dort nichts zu tauschen. Einen anderen Ort im CRM dafür nennst du nicht.
-- Bilder in Sammlungen (Angebote, Referenzen) pflegt er dagegen im CRM unter CMS, beim jeweiligen Eintrag.
+- Bilder in Sammlungen (Angebote, Referenzen) pflegt er dagegen beim jeweiligen Eintrag, ebenfalls unter
+  Eigene Website → Inhalte, mit einem Alternativtext je Bild.
 
 ## Barrierefreiheit (WCAG 2.1 AA)
 

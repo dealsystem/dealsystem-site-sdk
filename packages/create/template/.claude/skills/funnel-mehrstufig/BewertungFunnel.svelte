@@ -1,7 +1,14 @@
 <script lang="ts">
 	// Beispiel „Immobilie bewerten lassen“: mehrstufig, ohne Wertberechnung. Gehört nach
 	// `src/lib/BewertungFunnel.svelte`; das Formular `bewertung` steht in `dealsystem.config.ts` (siehe SKILL.md).
-	import { createFunnelState, createLeadClient, LeadHoneypot, Text, type LeadResult } from '@dealsystem/site';
+	import {
+		createFunnelState,
+		createLeadClient,
+		LeadHoneypot,
+		normalizeOptions,
+		Text,
+		type LeadResult,
+	} from '@dealsystem/site';
 	import { onMount, tick } from 'svelte';
 
 	const lead = createLeadClient('bewertung');
@@ -98,8 +105,9 @@
 							onfocus={() => lead.prepare()}
 						>
 							<option value="">Bitte wählen</option>
-							{#each f.options ?? [] as option (option)}
-								<option value={option}>{option}</option>
+							<!-- Angezeigt wird `label`, gesendet und gespeichert `value`. -->
+							{#each normalizeOptions(f.options) as option (option.value)}
+								<option value={option.value}>{option.label}</option>
 							{/each}
 						</select>
 					{:else}
@@ -149,6 +157,14 @@
 					</p>
 				{/if}
 			</div>
+		{/if}
+
+		{#if funnel.isLast}
+			<!-- Datenschutz-Hinweis über dem Absenden: fest, wie in <LeadForm>. -->
+			<p>
+				Ihre Angaben verwenden wir, um Ihre Anfrage zu bearbeiten. Mehr dazu in unserer
+				<a href="/datenschutz">Datenschutzerklärung</a>.
+			</p>
 		{/if}
 
 		<div class="funnel__knoepfe">

@@ -85,6 +85,11 @@ export async function syncCommand(ctx: CommandContext): Promise<CommandResult> {
 		);
 	}
 
+	// Zuerst, was ohne Netz geht: Nach „Quellcode herunterladen“ oder auf einem neuen Rechner fehlen Skills und
+	// Cursor-Regel; sie sollen auch dann zurückkommen, wenn die Anmeldung fehlt und der Abruf unten scheitert.
+	const agentsMd = updateAgents(ctx);
+	const agentFiles = restoreAgentFiles(ctx.projectDir);
+
 	let snapshot: unknown = null;
 	const contentPath = ctx.path(CONTENT_FILE);
 	const offline = ctx.flag('offline');
@@ -105,8 +110,6 @@ export async function syncCommand(ctx: CommandContext): Promise<CommandResult> {
 		snapshot === null
 			? []
 			: compareSnapshot(snapshot, config.data, codeSlotKeys(createUploadFileSet(ctx.projectDir)));
-	const agentsMd = updateAgents(ctx);
-	const agentFiles = restoreAgentFiles(ctx.projectDir);
 	const agentFilesLine = agentFilesNote(agentFiles);
 
 	const notes = [

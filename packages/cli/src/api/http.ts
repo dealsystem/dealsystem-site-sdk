@@ -420,7 +420,7 @@ export class HttpDeployApi implements DeployApi {
 	}
 
 	/**
-	 * Antwort `{ site, release, legalRebuild }`. `release: null` heißt nur dann „war schon live“, wenn auch
+	 * Antwort `{ site, release, legalRebuild, warnings }`. `release: null` heißt nur dann „war schon live“, wenn auch
 	 * `legalRebuild` fehlt; sonst ist nichts live gegangen und eine Version mit den Rechtstexten wird gebaut.
 	 */
 	private release(raw: unknown, fallbackVersion: string): ReleaseResult {
@@ -431,6 +431,9 @@ export class HttpDeployApi implements DeployApi {
 		return {
 			liveVersionId: site.liveVersionId ?? fallbackVersion,
 			changed: o.release !== null,
+			warnings: arr(o.warnings)
+				.map(normalizeFinding)
+				.filter((f): f is CheckFinding => f !== null),
 			legalRebuild: rebuildId
 				? { versionId: rebuildId, number: num(rebuild!.number), message: str(rebuild!.message) }
 				: null,

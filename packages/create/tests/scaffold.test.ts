@@ -146,6 +146,7 @@ describe('Dateien für KI-Agenten', () => {
 		const root = join(project.dir, '.claude/skills');
 		const skills = (await readdir(root)).sort();
 		expect(skills).toEqual([
+			'aktualisieren',
 			'angebote-einbauen',
 			'bild-einbauen',
 			'domain-verbinden',

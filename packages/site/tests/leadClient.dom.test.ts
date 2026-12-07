@@ -22,10 +22,10 @@ const captcha = {
 };
 
 const VALID = {
-	objektart: 'Wohnung',
+	objektart: 'wohnung',
 	wohnflaeche: '85',
 	plz: '04109',
-	zustand: 'Gepflegt',
+	zustand: 'gepflegt',
 	lastName: 'Muster',
 	email: 'erika@beispiel.de',
 };
@@ -292,7 +292,7 @@ describe('createFunnelState', () => {
 
 		expect(funnel.next()).toBe(false);
 		expect(Object.keys(funnel.errors).sort()).toEqual(['objektart', 'plz', 'wohnflaeche']);
-		Object.assign(funnel.values, { objektart: 'Haus', wohnflaeche: '120', plz: '04109' });
+		Object.assign(funnel.values, { objektart: 'haus', wohnflaeche: '120', plz: '04109' });
 		expect(funnel.next()).toBe(true);
 		expect(funnel.step.id).toBe('zustand');
 		expect(funnel.errors).toEqual({});
@@ -300,9 +300,9 @@ describe('createFunnelState', () => {
 
 		funnel.back();
 		expect(funnel.step.id).toBe('objekt');
-		expect(funnel.values).toMatchObject({ objektart: 'Haus', wohnflaeche: '120' });
+		expect(funnel.values).toMatchObject({ objektart: 'haus', wohnflaeche: '120' });
 		funnel.next();
-		funnel.values.zustand = 'Gepflegt';
+		funnel.values.zustand = 'gepflegt';
 		funnel.next();
 		expect(funnel.isLast).toBe(true);
 		expect(funnel.progress.percent).toBe(100);
@@ -310,9 +310,9 @@ describe('createFunnelState', () => {
 
 		expect(await funnel.submit()).toMatchObject({ ok: true });
 		expect(body().data).toMatchObject({
-			objektart: 'Haus',
+			objektart: 'haus',
 			wohnflaeche: '120',
-			zustand: 'Gepflegt',
+			zustand: 'gepflegt',
 			email: 'erika@beispiel.de',
 		});
 	});

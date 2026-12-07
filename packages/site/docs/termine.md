@@ -74,6 +74,8 @@ Baustein den Ausweichkontakt (Telefon und E-Mail aus den Firmendaten).
   Gesendet und gespeichert wird in UTC; die Zeitumstellung erledigt der Kalender.
 - „Weitere Termine“ lädt die nächsten Tage nach (`days`, Standard 14, höchstens 31 je Abruf).
 - Ist die Zeit inzwischen vergeben (`slot_taken`), lädt der Baustein die Zeiten neu, die Angaben bleiben.
+- Über dem Buchen steht immer der Datenschutz-Hinweis mit Link auf `/datenschutz` („… um Ihren Termin zu
+  vereinbaren“), wie bei `<LeadForm>`; er lässt sich nicht abschalten (`rechtstexte.md`).
 - Gestaltung über dieselben CSS-Variablen wie `<LeadForm>` (`--ds-color-primary`, `--ds-radius`, …),
   Überschriften-Ebene über `headingLevel`.
 
@@ -88,6 +90,7 @@ Baustein den Ausweichkontakt (Telefon und E-Mail aus den Firmendaten).
   `redirectUrl`, wenn die Regel im CRM weiterleitet; sonst zeig `headline`, `message` und den Ausweichkontakt
   statt der Zeiten. `<Booker>` macht beides selbst. Ein technischer Fehler lässt den Besucher weiter (die Buchung prüft noch einmal).
 
+- Setz über das Buchen den Datenschutz-Hinweis mit Link auf `/datenschutz` (`rechtstexte.md`).
 - Setz `<LeadHoneypot client={termin} />` in die Oberfläche (Bot-Falle) und ruf `termin.prepare()` auf,
   sobald eine Zeit gewählt ist (startet die Sicherheitsprüfung).
 - `book()` gibt nie eine Ausnahme, sondern `{ ok: false, reason, message, fallback }`:

@@ -427,8 +427,8 @@ const RULE_DEFS: readonly Omit<RuleMeta, 'hard'>[] = [
 		severity: 'warning',
 		stages: ['source'],
 		title:
-			'Titel und Beschreibung über `<Seo>`, Favicon und `noindex` über `<SiteHead>`, damit „Google und Teilen“ im CRM wirkt',
-		fix: 'Ersetze `<title>` und `<meta name="description">` in `<svelte:head>` durch `<Seo title="…" description="…" />` (Import aus `@dealsystem/site`). Ins Haupt-Layout gehört `<SiteHead favicon="/favicon.svg" />`, der Favicon-Link nicht nach `src/app.html`.',
+			'Titel und Beschreibung über `<Seo>`, Favicon, `noindex` und canonical über `<SiteHead>`, damit „Google und Teilen“ im CRM wirkt',
+		fix: 'Ersetze `<title>` und `<meta name="description">` in `<svelte:head>` durch `<Seo title="…" description="…" />` (Import aus `@dealsystem/site`). Ins Haupt-Layout gehört `<SiteHead favicon="/favicon.svg" />`, der Favicon-Link nicht nach `src/app.html`. Einen eigenen `<link rel="canonical">` entfernst du; `<SiteHead>` setzt ihn.',
 	},
 	// ------------------------------------------------- Meldungen des Build-Hosts
 	{
