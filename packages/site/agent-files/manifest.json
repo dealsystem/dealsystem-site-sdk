@@ -10,9 +10,10 @@
 		{
 			"target": ".claude/skills/angebote-einbauen/SKILL.md",
 			"source": "claude/skills/angebote-einbauen/SKILL.md",
-			"sha256": "6a114fa981667cdfcaedb949a93e1951221f789ed3f5299a9089528a24ebabb2",
+			"sha256": "7e3d212b7711ac7a53e704496501d067ea34b2ac5850c35aa95cd883d2918c88",
 			"previous": [
 				"5eaccc2df15860e761181bdb3cafa2a296999f54207d5286788f9bc450c25154",
+				"6a114fa981667cdfcaedb949a93e1951221f789ed3f5299a9089528a24ebabb2",
 				"9c6108fff0ea2317106fc0e793a7645f5eb5024bcbe2e7a3571559e417d0d327",
 				"e8ada47211c5485b5e9cf60b6554f7ce3ee927d9ff02f7e9a75b91b6eefc891a",
 				"f332dc780c8a26598b975e43f6878ebe199ace36abdd26ebd6ee351ed6e95822"

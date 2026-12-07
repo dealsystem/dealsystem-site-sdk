@@ -43,7 +43,7 @@ Gilt für jedes Projekt, das vor 1.0 angelegt wurde. `upgrade` erledigt Pakete, 
      frühere Anfragen behalten den alten Text; die Seite zeigt ihn weiter (`optionLabel()` gibt einen
      unbekannten Wert unverändert zurück). Das CRM nimmt den unveränderten Altwert beim Speichern eines Eintrags
      an und verlangt einen gültigen Wert erst, wenn der Kunde das Feld ändert; dann wählt er neu. Schickt ein
-     alter Browser-Tab den alten Text an ein Formular, ordnet DealSystem ihn dem `value` mit genau dieser
+     alter Browser-Tab den alten Text (`'Wohnung'`) an ein Formular, ordnet DealSystem ihn dem `value` mit genau dieser
      Beschriftung zu; die Anfrage geht nicht verloren. Bei Sammlungen sehen Filter und Auswertungen alten und
      neuen Wert weiter getrennt. Sag ihm das vorher in einem Satz.
 4. **Slots: `aliases` → `renamedFrom`** an `<Text>`, `<RichText>`, `<Link>` und `<MediaImage key>`. `aliases` wirkt
