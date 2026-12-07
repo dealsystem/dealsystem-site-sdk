@@ -128,8 +128,8 @@ Die Standardwerte erfüllen die Kontraste von WCAG 2.1 AA. Wer sie ändert, prü
 
 `PUBLIC_DEALSYSTEM_API` ist eine Adresse (Standard `https://app.dealsystem.io`) oder ein Pfad derselben Seite
 (`/_ds/api`). Der Client hängt immer `/api/site/v1/…` an; bei einem Pfad liefert `siteApiOrigin()` `self`.
-`PUBLIC_DEALSYSTEM_SITE_URL` ist die Hauptadresse der Seite: `<SiteHead>` setzt daraus `<link rel="canonical">`
-und `og:url` (Pfad ohne Abfrage und Anker; nicht auf Fehlerseiten).
+`PUBLIC_DEALSYSTEM_SITE_URL` ist die Hauptadresse der Seite: `<SiteHead>` setzt daraus `<link rel="canonical">`,
+`<Seo>` `og:url` (Pfad ohne Abfrage und Anker; nicht auf Fehlerseiten).
 
 ## Captcha und Content-Security-Policy
 

@@ -1833,15 +1833,35 @@ describe('QUA-012: Zahlen in Sammlungen als number', () => {
 });
 
 describe('Nachsichtige Prüfung (lenient, Inhalts-Rebuild)', () => {
-	it('harte Regeln stehen im Katalog: alle SEC-*, BLD-*, dazu QUA-001, STR-001, STR-002', () => {
+	it('harte Regeln stehen im Katalog: alle SEC-*, BLD-*, dazu QUA-001, STR-001, STR-002, STR-006', () => {
 		const hard = RULES.filter((r) => r.hard).map((r) => r.id);
 		expect(hard).toEqual(
-			RULES.filter((r) => /^(SEC|BLD)-/.test(r.id) || ['QUA-001', 'STR-001', 'STR-002'].includes(r.id)).map(
-				(r) => r.id,
-			),
+			RULES.filter(
+				(r) => /^(SEC|BLD)-/.test(r.id) || ['QUA-001', 'STR-001', 'STR-002', 'STR-006'].includes(r.id),
+			).map((r) => r.id),
 		);
 		expect(hard).toContain('SEC-011');
 		expect(RULES.every((r) => typeof r.hard === 'boolean')).toBe(true);
+	});
+
+	// Sonst prüft niemand den SDK-Bereich eines Inhalts-Rebuilds: Ein SDK außerhalb bliebe eine Warnung.
+	it('STR-006 bleibt ein Fehler: SDK außerhalb von sdkRange, nicht herabgestuft', async () => {
+		const l = JSON.parse(readFileSync(join(materialize(BASE_SOURCE), 'package-lock.json'), 'utf8')) as {
+			packages: Record<string, { version: string }>;
+		};
+		l.packages['node_modules/@dealsystem/site']!.version = '0.1.9';
+		const dir = materialize(BASE_SOURCE, { 'package-lock.json': JSON.stringify(l, null, 2) });
+		const result = await runCheck({
+			projectDir: dir,
+			stages: ['source'],
+			sdkRange: '>=0.2.0 <2.0.0',
+			lenient: true,
+		});
+		const str006 = result.errors.find((f) => f.rule === 'STR-006');
+		expect(str006).toBeDefined();
+		expect(str006?.downgraded).toBeUndefined();
+		expect(result.warnings.some((f) => f.rule === 'STR-006')).toBe(false);
+		expect(result.passed).toBe(false);
 	});
 
 	const sec011Page: Overlay = {

@@ -46,6 +46,31 @@ describe('Auswahlwerte: Kurzform und { value, label }', () => {
 		expect(problems[0]!.message).toMatch(/Kleinbuchstaben, Ziffern, _ und -/);
 	});
 
+	// Der Core kürzt Leerraum am Rand und Steuerzeichen weg. 'Wohnung ' wäre dort ein anderer Wert als im Formular,
+	// und ein Pflicht-Select ließe jede Anfrage mit 422 scheitern.
+	it('meldet Leerraum am Rand und Steuerzeichen in Kurzform und label', () => {
+		const problems = validateSiteConfig(
+			withOptions([
+				'Wohnung ',
+				' Haus',
+				'Zeile\u0007',
+				{ value: 'efh', label: 'Einfamilienhaus ' },
+				'Mehr Familien',
+				{ value: 'gut', label: 'Gut' },
+			]),
+		);
+		expect(problems.map((p) => p.path)).toEqual([
+			'funnels.kontakt.fields[1].options[0]',
+			'funnels.kontakt.fields[1].options[1]',
+			'funnels.kontakt.fields[1].options[2]',
+			'funnels.kontakt.fields[1].options[3].label',
+		]);
+		expect(problems[0]!.message).toBe(
+			'Der Auswahlwert "Wohnung " hat Leerzeichen am Rand oder Steuerzeichen. Schreib ihn ohne: "Wohnung".',
+		);
+		expect(problems[3]!.message).toMatch(/label "Einfamilienhaus " hat Leerzeichen am Rand/);
+	});
+
 	it('Werte sind je Feld eindeutig, auch zwischen Kurzform und Objekt', () => {
 		const problems = validateSiteConfig(
 			withOptions(['wohnung', { value: 'wohnung', label: 'Wohnung' }, 'Haus', 'Haus']),

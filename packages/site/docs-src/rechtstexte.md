@@ -29,7 +29,8 @@ Kunden ordnen sie von selbst unter die Überschrift der Seite ein.
 `<LeadForm>` und `<Booker>` zeigen über dem Absenden immer einen kurzen Datenschutz-Hinweis mit Link auf
 `/datenschutz`, in der Anrede der Seite. Er ist fest: keine Eigenschaft und kein Text in `texts` ändert oder
 entfernt ihn. Schreib keinen eigenen dazu. Baust du eine eigene Formular-Oberfläche (`createLeadClient`,
-`createBookingClient`), setz denselben Hinweis über das Absenden (Skill `funnel-mehrstufig`).
+`createBookingClient`), setz `<PrivacyNote kind="lead" />` bzw. `kind="booking"` über das Absenden (Skill
+`funnel-mehrstufig`).
 
 ## Wenn ein Text fehlt
 

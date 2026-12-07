@@ -61,8 +61,9 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 	import { consent } from '../consent/consent.svelte.js';
 	import { getSiteData } from '../internal/siteData.js';
 	import { normalizeOptions } from '../options.js';
-	import { FORM_TEXTS, PRIVACY_NOTE_HREF, PRIVACY_NOTE_TEXTS } from '../texts/form.js';
-	import { fillText, pickTexts, siteSalutation } from '../texts/resolve.js';
+	import { FORM_TEXTS } from '../texts/form.js';
+	import PrivacyNote from './PrivacyNote.svelte';
+	import { fillText, pickTexts } from '../texts/resolve.js';
 
 	let {
 		funnel,
@@ -89,7 +90,6 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 	// svelte-ignore state_referenced_locally
 	const t = pickTexts(FORM_TEXTS, texts);
 	// Fest, nicht über `texts` änderbar.
-	const privacyNote = PRIVACY_NOTE_TEXTS[siteSalutation()].lead;
 	const [requiredBefore, requiredAfter = ''] = t.requiredHint.split('{star}');
 	const fields = client.fields;
 	const hasRequired = fields.some((field) => field.required);
@@ -331,10 +331,7 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 
 			<div bind:this={captchaElement} hidden></div>
 
-			<p class="ds-form__privacy" data-ds-privacy-note>
-				{privacyNote.before}
-				<a href={PRIVACY_NOTE_HREF}>{privacyNote.link}</a>.
-			</p>
+			<PrivacyNote kind="lead" class="ds-form__privacy" />
 
 			<div class="ds-form__status" aria-live="polite">
 				{#if errorCount > 0}
@@ -429,12 +426,12 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 	}
 	.ds-form__help,
 	.ds-form__hint,
-	.ds-form__privacy {
+	form :global(.ds-form__privacy) {
 		margin: 0.375rem 0 0;
 		font-size: 0.9375rem;
 	}
 	.ds-form__hint,
-	.ds-form__privacy {
+	form :global(.ds-form__privacy) {
 		margin-bottom: 1rem;
 	}
 	.ds-form__error {

@@ -30,10 +30,10 @@ Gilt für jedes Projekt, das vor 1.0 angelegt wurde. `upgrade` erledigt Pakete, 
    Datenschutz-Hinweis mit Link auf `/datenschutz`. Die Eigenschaft `privacyHref` und die Texte `privacy` und
    `privacyLink` in `texts` gibt es nicht mehr; `npm run check` meldet sie als Typfehler. Löschen. Steht neben
    einem Formular ein eigener Datenschutz-Satz, ebenfalls löschen, sonst steht er doppelt da. Eigene
-   Formular-Oberflächen (`createLeadClient`, `createBookingClient`) brauchen den Hinweis selbst
-   (Skill `funnel-mehrstufig`).
-2. **Eigenen canonical-Link entfernen.** `<SiteHead>` setzt `<link rel="canonical">` und `og:url` jetzt auf jeder
-   Seite. Einen eigenen in `<svelte:head>` oder `src/app.html` meldet `CNT-004`; löschen.
+   Formular-Oberflächen (`createLeadClient`, `createBookingClient`) setzen `<PrivacyNote kind="lead" />` bzw.
+   `kind="booking"` über das Absenden (Skill `funnel-mehrstufig`).
+2. **Eigenen canonical-Link entfernen.** `<SiteHead>` setzt `<link rel="canonical">` jetzt auf jeder Seite
+   (`og:url` setzt `<Seo>`). Einen eigenen in `<svelte:head>` oder `src/app.html` meldet `CNT-004`; löschen.
 3. **Auswahlwerte: am einfachsten die Kurzform behalten.** `options: ['Wohnung', 'Haus']` gilt weiter
    unverändert (Wert = Beschriftung); wer sie behält, ändert nichts. Auf `{ value, label }` umstellen nur, wenn
    sich Beschriftungen ändern sollen. Dann:
@@ -46,15 +46,25 @@ Gilt für jedes Projekt, das vor 1.0 angelegt wurde. `upgrade` erledigt Pakete, 
      alter Browser-Tab den alten Text (`'Wohnung'`) an ein Formular, ordnet DealSystem ihn dem `value` mit genau dieser
      Beschriftung zu; die Anfrage geht nicht verloren. Bei Sammlungen sehen Filter und Auswertungen alten und
      neuen Wert weiter getrennt. Sag ihm das vorher in einem Satz.
-4. **Slots: `aliases` → `renamedFrom`** an `<Text>`, `<RichText>`, `<Link>` und `<MediaImage key>`. `aliases` wirkt
+   - Eigene Formular-Oberflächen aus 0.2.x mit `{#each f.options as option}<option value={option}>` zeigen nach
+     dem Umstellen „[object Object]“. Nimm `normalizeOptions(f.options)`: `option.value` als Wert, `option.label`
+     als Text (Beispiel im Skill `funnel-mehrstufig`).
+4. **Typen der Auswahlwerte.** Werte von `select` und `multiselect` sind jetzt die konkreten Werte aus
+   `dealsystem.config.ts` (`'wohnung' | 'haus'`), nicht mehr `string`. `npm run check` meldet deshalb Stellen wie
+   `entry.data.art.includes(filter)` mit `filter: string` oder `lead.submit({ art: einText })`. Behandle den Wert
+   dort als Text (`String(entry.data.art)`) oder wähle ihn aus den Optionen; angezeigt wird über
+   `optionLabel(feld, wert)`. Nach dem Umstellen auf `{ value, label }` können gespeicherte Altwerte außerhalb
+   dieser Werte liegen: Ein Nachschlagen wie `farben[entry.data.art]` liefert dann `undefined`; sieh einen
+   Ersatz vor.
+5. **Slots: `aliases` → `renamedFrom`** an `<Text>`, `<RichText>`, `<Link>` und `<MediaImage key>`. `aliases` wirkt
    weiter, ist aber veraltet. Gleich umbenennen, Werte nicht ändern.
-5. **Warnungen `QUA-012` (Zahl als Text):** Bei einer neuen Sammlung gleich `type: 'number'`. Hat die Sammlung
+6. **Warnungen `QUA-012` (Zahl als Text):** Bei einer neuen Sammlung gleich `type: 'number'`. Hat die Sammlung
    schon Einträge, erst mit dem Kunden klären; bis dahin bleibt es eine Warnung. DealSystem wandelt gespeicherte
-   Texte nicht um: Sie kommen als String („320.000 €“), bis der Kunde den Eintrag im CRM neu speichert. Nach dem
-   Umstellen muss die Ausgabe deshalb beides anzeigen können, z. B. mit einer `typeof`-Prüfung wie `preisText()`
-   in `src/lib/preis.ts` des Starters (Zahl → „320.000 €“, Text unverändert). Sortieren und Filtern nach dem
-   Feld klappt erst, wenn alle Einträge neu gespeichert sind.
-6. **Hinweise von `deploy` lesen.** Dateien direkt im Projektordner gehen nicht mit hoch („nicht hochgeladen“);
+   Texte nicht um: Sie kommen als String („320.000 €“), bis der Kunde im CRM eine Zahl einträgt (Speichern allein
+   ändert nichts). Nach dem Umstellen muss die Ausgabe deshalb beides anzeigen können, z. B. mit einer
+   `typeof`-Prüfung wie `preisText()` in `src/lib/preis.ts` des Starters (Zahl → „320.000 €“, Text unverändert).
+   Sortieren und Filtern nach dem Feld klappt erst, wenn in allen Einträgen eine Zahl steht.
+7. **Hinweise von `deploy` lesen.** Dateien direkt im Projektordner gehen nicht mit hoch („nicht hochgeladen“);
    was die Seite braucht, gehört nach `static/` oder `src/`.
 
 ## Was mit gespeicherten Daten passiert
@@ -64,7 +74,9 @@ Gilt für jedes Projekt, das vor 1.0 angelegt wurde. `upgrade` erledigt Pakete, 
 - Definitionen aus dem Code (Felder, Sammlungen, Formulare, Buchungen) gelten im CRM erst, wenn die neue Version
   live ist. Ist die Seite schon live, legt eine Vorschau nur neue Schlüssel an.
 - Umbenennen: Ein neuer Schlüssel mit `renamedFrom: 'alt'` übernimmt beim Live-Schalten Einstellungen,
-  Zuordnungen und Einträge des alten. `renamedFrom` bleibt danach im Code stehen. Rollback zieht zurück.
+  Zuordnungen und Einträge des alten. `renamedFrom` bleibt danach im Code stehen. Rollback zieht zurück. Solange
+  ein `renamedFrom` den alten Namen nennt, ist er für ein neues Formular, eine neue Sammlung oder ein neues Feld
+  gesperrt (`STR-005`): Sonst wäre unklar, wohin die Daten gehören.
 - Fehlt ein Schlüssel mit Daten im CRM ganz, meldet DealSystem nach dem Hochladen oder Veröffentlichen `MAN-001`
   („Hinweise von DealSystem“). Die Daten bleiben gespeichert und wirken wieder, sobald der Schlüssel zurückkommt
   oder ein `renamedFrom` ihn nennt.

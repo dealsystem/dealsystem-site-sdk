@@ -23,10 +23,11 @@ export const DEFAULT_SDK_RANGE = '>=1.0.0 <2.0.0';
 /**
  * Harte Regeln: bleiben auch bei `lenient: true` Fehler. Alle `SEC-*` (Sicherheit, auch SEC-011, das an der Domain
  * hängt und sich gerade im Inhalts-Rebuild ändert) und alle `BLD-*` (Build-Host), dazu die Grenzen der Ausgabe und
- * die Grundform des Projekts. Die einzige Stelle, die das festlegt; `RULES[].hard` folgt daraus.
+ * die Grundform des Projekts, und `STR-006` (SDK-Bereich): Sonst prüfte niemand, ob ein Inhalts-Rebuild ein SDK
+ * im Bereich des Core hat. Die einzige Stelle, die das festlegt; `RULES[].hard` folgt daraus.
  */
 const HARD_RULE_PREFIXES: readonly string[] = ['SEC-', 'BLD-'];
-const HARD_RULE_IDS: ReadonlySet<string> = new Set(['QUA-001', 'STR-001', 'STR-002']);
+const HARD_RULE_IDS: ReadonlySet<string> = new Set(['QUA-001', 'STR-001', 'STR-002', 'STR-006']);
 
 export function isHardRule(id: string): boolean {
 	return HARD_RULE_IDS.has(id) || HARD_RULE_PREFIXES.some((prefix) => id.startsWith(prefix));

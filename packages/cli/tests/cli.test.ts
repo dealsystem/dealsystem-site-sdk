@@ -612,6 +612,44 @@ describe('publish, rollback, status', () => {
 		expect(back.json.data.serverWarnings).toEqual([expect.objectContaining({ rule: 'MAN-001' })]);
 	});
 
+	it('deploy: Warnung des Servers mit derselben Regel wie eine lokale, aber anderer Meldung, erscheint', async () => {
+		// Lokale Warnung CNT-004 (eigener canonical); der Server meldet dieselbe und eine zweite CNT-004.
+		const layout = join(project, 'src/routes/+layout.svelte');
+		writeFileSync(
+			layout,
+			readFileSync(layout, 'utf8').replace(
+				'</script>',
+				'</script>\n\n<svelte:head>\n\t<link rel="canonical" href="https://muster.de/" />\n</svelte:head>',
+			),
+		);
+		const local = await runCli(io, 'check', '--json');
+		const own = (
+			local.json.data.warnings as {
+				rule: string;
+				file: string | null;
+				line: number | null;
+				message: string;
+				fix: string | null;
+			}[]
+		).find((w) => w.rule === 'CNT-004');
+		expect(own).toBeDefined();
+		server.state.serverWarnings = [
+			{ rule: own!.rule, file: own!.file, line: own!.line, message: own!.message, fix: own!.fix },
+			{
+				rule: 'CNT-004',
+				file: 'src/app.html',
+				line: 4,
+				message: 'Nur der Server kennt diesen Fund.',
+				fix: null,
+			},
+		];
+		const r = await runCli(io, 'deploy');
+		expect(r.code).toBe(0);
+		expect(r.stdout).toContain('Nur der Server kennt diesen Fund.');
+		const block = r.stdout.slice(r.stdout.indexOf('Hinweise von DealSystem'));
+		expect(block).not.toContain(own!.message);
+	});
+
 	it('ohne Hinweise vom Server: kein serverWarnings, kein Hinweis-Block', async () => {
 		await runCli(io, 'deploy', '--json');
 		const r = await runCli(io, 'publish', '--confirm', '--json');
@@ -1398,6 +1436,25 @@ describe('Kanal Core → CLI (Versions-Header, Hinweise, client_outdated)', () =
 		expect(prepared?.headers['x-dealsystem-sdk']).toBe('1.2.3');
 	});
 
+	// Ein Umbruch oder Umlaut in der Version ließe `headers.set` werfen; dann scheiterte jede Anfrage.
+	it('lässt X-Dealsystem-Sdk weg, wenn die installierte Version kein gültiges SemVer ist', async () => {
+		for (const broken of ['1.0.0\nX-Evil: 1', '1.0.0-ü', 'v1.0.0', 'latest']) {
+			materializeSdk(project, broken, 'Block');
+			server.requests.length = 0;
+			const r = await runCli(io, 'status', '--json');
+			expect(r.code, broken).toBe(0);
+			const api = server.requests.filter((q) => q.path.startsWith('/api/v1/'));
+			expect(api.length).toBeGreaterThan(0);
+			for (const q of api) expect(q.headers['x-dealsystem-sdk'], broken).toBeUndefined();
+		}
+		materializeSdk(project, '1.0.0-rc.1+build.5', 'Block');
+		server.requests.length = 0;
+		await runCli(io, 'status');
+		expect(server.requests.find((q) => q.path.startsWith('/api/v1/'))?.headers['x-dealsystem-sdk']).toBe(
+			'1.0.0-rc.1+build.5',
+		);
+	});
+
 	it('gibt Hinweise des Core aus: Text am Ende, --json als notices (sonst leere Liste)', async () => {
 		const none = await runCli(io, 'status', '--json');
 		expect(none.json.notices).toEqual([]);
@@ -1490,14 +1547,14 @@ describe('Kanal Core → CLI (Versions-Header, Hinweise, client_outdated)', () =
 describe('Stand der Seite in deploy und status', () => {
 	beforeEach(loggedIn);
 
-	it('deploy --json: site mit status, live, liveVersion, legalMissing, publicUrl (vom Core)', async () => {
+	it('deploy --json: site mit status, live, liveVersionNumber, legalMissing, publicUrl (vom Core)', async () => {
 		server.state.publicUrl = 'https://kunde.de';
 		const r = await runCli(io, 'deploy', '--json');
 		expect(r.code).toBe(0);
 		expect(r.json.data.site).toEqual({
 			status: 'active',
 			live: false,
-			liveVersion: null,
+			liveVersionNumber: null,
 			legalMissing: [],
 			publicUrl: 'https://kunde.de',
 		});
@@ -1522,7 +1579,7 @@ describe('Stand der Seite in deploy und status', () => {
 
 	it('deploy --publish --confirm: site zeigt die Live-Version', async () => {
 		const r = await runCli(io, 'deploy', '--publish', '--confirm', '--json');
-		expect(r.json.data.site).toMatchObject({ live: true, liveVersion: 1, legalMissing: [] });
+		expect(r.json.data.site).toMatchObject({ live: true, liveVersionNumber: 1, legalMissing: [] });
 	});
 
 	it('status --json: site mit denselben Feldern, publicUrl als Adresse', async () => {
@@ -1533,11 +1590,13 @@ describe('Stand der Seite in deploy und status', () => {
 			id: SITE_ID,
 			status: 'active',
 			live: true,
-			liveVersion: 1,
+			liveVersionNumber: 1,
 			liveVersionId: 'v1',
 			legalMissing: [],
 			publicUrl: 'https://kunde.de',
 		});
+		// Additiv: `liveVersion` bleibt die Live-Version als Objekt, wie vor 1.0.
+		expect(r.json.data.site.liveVersion).toMatchObject({ id: 'v1', number: 1 });
 		expect((await runCli(io, 'status')).stdout).toContain('Adresse: https://kunde.de');
 	});
 

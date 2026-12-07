@@ -73,8 +73,8 @@ CSS-Variablen, z. B. `--ds-color-primary`. Über dem Absenden steht immer der Da
 	import { consent } from '../consent/consent.svelte.js';
 	import { navigateTo } from '../internal/navigate.js';
 	import { BOOKER_TEXTS } from '../texts/booker.js';
-	import { PRIVACY_NOTE_HREF, PRIVACY_NOTE_TEXTS } from '../texts/form.js';
-	import { fillText, pickTexts, siteSalutation } from '../texts/resolve.js';
+	import PrivacyNote from './PrivacyNote.svelte';
+	import { fillText, pickTexts } from '../texts/resolve.js';
 	import LeadHoneypot from './LeadHoneypot.svelte';
 
 	let {
@@ -99,8 +99,6 @@ CSS-Variablen, z. B. `--ds-color-primary`. Über dem Absenden steht immer der Da
 		...Object.fromEntries(Object.entries(addressLabels ?? {}).filter(([, v]) => typeof v === 'string')),
 	};
 	const t = pickTexts(BOOKER_TEXTS, overrides);
-	// Fest, nicht über `texts` änderbar.
-	const privacyNote = PRIVACY_NOTE_TEXTS[siteSalutation()].booking;
 	const [requiredBefore, requiredAfter = ''] = t.requiredHint.split('{star}');
 	// svelte-ignore state_referenced_locally
 	const client = createBookingClient(booking, {
@@ -436,10 +434,8 @@ CSS-Variablen, z. B. `--ds-color-primary`. Über dem Absenden steht immer der Da
 {/snippet}
 
 {#snippet privacy()}
-	<p class="ds-booker__privacy" data-ds-privacy-note>
-		{privacyNote.before}
-		<a href={PRIVACY_NOTE_HREF}>{privacyNote.link}</a>.
-	</p>
+	<!-- Fest, nicht über `texts` änderbar. -->
+	<PrivacyNote kind="booking" class="ds-booker__privacy" />
 {/snippet}
 
 {#snippet failureBox()}
@@ -813,7 +809,7 @@ CSS-Variablen, z. B. `--ds-color-primary`. Über dem Absenden steht immer der Da
 		white-space: nowrap;
 	}
 	.ds-booker__hint,
-	.ds-booker__privacy,
+	form :global(.ds-booker__privacy),
 	.ds-booker__chosen {
 		margin: 0 0 1rem;
 		font-size: 0.9375rem;

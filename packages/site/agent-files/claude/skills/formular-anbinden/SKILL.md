@@ -42,7 +42,8 @@ LeadForm).
    was mit einer Anfrage geschieht (Liste, Deal, Benachrichtigung). Sag ihm das in einem Satz.
 10. **Umbenennen:** Ein Formular oder Feld, das schon live war, bekommt beim neuen Namen
     `renamedFrom: 'alter-name'`. Sonst verliert das CRM Einstellungen und Zuordnungen (Warnung `MAN-001`).
-    `renamedFrom` bleibt im Code stehen. Eine Beschriftung änderst du einfach im `label`.
+    `renamedFrom` bleibt im Code stehen; der alte Name ist so lange für Neues gesperrt. Eine Beschriftung
+    änderst du einfach im `label`.
 
 ## Mails an Besucher
 

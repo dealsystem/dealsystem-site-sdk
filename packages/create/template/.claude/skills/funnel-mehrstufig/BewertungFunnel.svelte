@@ -6,6 +6,7 @@
 		createLeadClient,
 		LeadHoneypot,
 		normalizeOptions,
+		PrivacyNote,
 		Text,
 		type LeadResult,
 	} from '@dealsystem/site';
@@ -160,11 +161,8 @@
 		{/if}
 
 		{#if funnel.isLast}
-			<!-- Datenschutz-Hinweis über dem Absenden: fest, wie in <LeadForm>. -->
-			<p>
-				Ihre Angaben verwenden wir, um Ihre Anfrage zu bearbeiten. Mehr dazu in unserer
-				<a href="/datenschutz">Datenschutzerklärung</a>.
-			</p>
+			<!-- Datenschutz-Hinweis über dem Absenden: derselbe wie in <LeadForm>, in der Anrede der Seite. -->
+			<PrivacyNote kind="lead" />
 		{/if}
 
 		<div class="funnel__knoepfe">

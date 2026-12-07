@@ -25,12 +25,19 @@ Ab 1.0 gilt SemVer. Vertrag mit dem Core: `docs/entscheidungen/self-service-vert
   Schlüssels. Geprüft wird das Format wie bei den Schlüsseln, kein Verweis auf sich selbst, kein Name, den es noch
   gibt, kein alter Name für zwei neue (`STR-005`).
 - **Slots: `renamedFrom` statt `aliases`** an `<Text>`, `<RichText>`, `<Link>` und `<MediaImage key>`. `aliases` wirkt
-  weiter (veraltet); im Manifest stehen beide zusammen unter `aliases`.
+  weiter (veraltet); im Manifest stehen beide zusammen unter `aliases`. Wie bei Formularen und Sammlungen bricht der
+  Build ab, wenn ein früherer Schlüssel noch von einem anderen Slot genutzt wird oder bei zwei neuen steht.
 - **Unbekannte `snapshotVersion`** bricht den Build ab: „Dieser Stand des SDK kennt den Inhalts-Schnappschuss nicht
   (Fassung X). Aktualisiere: npx dealsystem@latest upgrade“. Fehlt die Angabe (alte lokale Kopie), gilt Fassung 1.
 - **Datenschutz-Hinweis fest** in `<LeadForm>` und `<Booker>` über dem Absenden, in der Anrede der Seite, mit Link auf
   `/datenschutz`, Marker `data-ds-privacy-note`. Nicht abschaltbar: `privacyHref` und die Texte `privacy` und
   `privacyLink` in `texts` gibt es nicht mehr (Booker: „… um Ihren Termin zu vereinbaren“).
+- **`<PrivacyNote kind="lead" | "booking" />`** (neu): derselbe feste Datenschutz-Hinweis wie in `<LeadForm>` und
+  `<Booker>` (Anrede der Seite, Link auf `/datenschutz`, Marker `data-ds-privacy-note`) für eigene Oberflächen mit
+  `createLeadClient()` oder `createBookingClient()`. `<LeadForm>` und `<Booker>` nutzen ihn selbst.
+- **Auswahltexte ohne Leerraum am Rand:** Eine Kurzform wie `'Wohnung '` oder ein `label` mit Leerzeichen am Rand
+  oder Steuerzeichen ist ein Konfigurationsfehler. Der Core kürzt beides weg; der Wert im Formular passte sonst
+  nicht mehr zum Manifest, und ein Pflicht-Select ließe jede Anfrage scheitern.
 - **`<SiteHead>` setzt `<link rel="canonical">`** aus `PUBLIC_DEALSYSTEM_SITE_URL` und dem Pfad, ohne Abfrage und Anker,
   genau wie `og:url`. Nicht auf Fehlerseiten und ohne Adresse der Website.
 - **`PUBLIC_DEALSYSTEM_API` darf ein Pfad derselben Seite sein** (`/_ds/api`): Anfragen gehen dann an
@@ -62,15 +69,16 @@ Ab 1.0 gilt SemVer; verlangt `@dealsystem/site ^1.0.0`. `--json` ändert sich nu
   still verworfen. Jede `--json`-Antwort enthält `cliVersion`. `client_outdated` erkennt die CLI am Code:
   „Diese CLI ist zu alt … Aktualisiere: `npx dealsystem@latest upgrade`“. Ein `fix` des Servers geht der eigenen
   Tabelle vor.
-- **`deploy` und `status` melden den Stand der Seite:** `data.site` mit `status`, `live`, `liveVersion` (Nummer oder
-  `null`), `legalMissing` und `publicUrl` (vom Core, bei älterem Core aus Hauptdomain bzw. Standard-Host). Der Text
-  nennt die Hauptadresse und erwähnt Rechtstexte nur, wenn wirklich etwas fehlt. Bei `status` steht `site` wie
-  bisher mit allen Angaben der Seite, dazu diese Felder; `site.liveVersion` ist jetzt die Nummer (Kennung:
-  `liveVersionId`, Einzelheiten: `versions`).
+- **`deploy` und `status` melden den Stand der Seite:** `data.site` mit `status`, `live`, `liveVersionNumber` (Nummer
+  oder `null`), `legalMissing` und `publicUrl` (vom Core, bei älterem Core aus Hauptdomain bzw. Standard-Host). Der
+  Text nennt die Hauptadresse und erwähnt Rechtstexte nur, wenn wirklich etwas fehlt. Bei `status` steht `site` wie
+  bisher mit allen Angaben der Seite, dazu diese Felder; `site.liveVersion` bleibt das Objekt der Live-Version.
 - **Hinweise des Servers zum Live-Stand:** `publish` und `rollback` zeigen die `warnings` der Antwort (z. B.
   `MAN-001`: ein Schlüssel mit Daten im CRM fehlt im Code, ohne `renamedFrom`) unter „Hinweise von DealSystem
   (keine Ablehnung)“, mit `--json` als `data.serverWarnings` (fehlt, wenn es keine gibt). `deploy` zeigt Warnungen
-  der fertigen Version, die die lokale Prüfung nicht kennt, genauso.
+  der fertigen Version, die die lokale Prüfung nicht kennt (gleiche Regel, Datei und Meldung), genauso.
+- **`X-Dealsystem-Sdk` nur mit gültiger Version:** Steht in der `package.json` des SDK keine SemVer-Version (Umbruch,
+  Umlaut, `v`-Präfix), lässt die CLI den Header weg, statt jede Anfrage scheitern zu lassen.
 - **`sync` stellt Skills und AGENTS.md-Block zuerst her**, vor dem Abruf aus dem CRM: Nach „Quellcode
   herunterladen“ oder auf einem neuen Rechner kommen sie auch dann zurück, wenn die Anmeldung fehlt (Exit-Code 3).
 - **Upload-Liste aus dem SDK:** `deploy` und `check` lesen `@dealsystem/site/project.json` aus dem installierten SDK
@@ -83,7 +91,7 @@ Ab 1.0 gilt SemVer; verlangt `@dealsystem/site ^1.0.0`. `--json` ändert sich nu
 - **Regelkatalog `dealsystem/check`:**
   - `runCheck({ lenient: true })` für Inhalts-Rebuilds: Fehler nicht harter Regeln werden Warnungen mit
     `downgraded: true` (Regel-ID und Meldung bleiben; im Text „Warnung, beim Hochladen ein Fehler“). Hart sind
-    alle `SEC-*` und `BLD-*`, dazu `QUA-001`, `STR-001` und `STR-002`: Eigenschaft `hard` je Regel im Katalog,
+    alle `SEC-*` und `BLD-*`, dazu `QUA-001`, `STR-001`, `STR-002` und `STR-006` (SDK-Bereich): Eigenschaft `hard` je Regel im Katalog,
     `isHardRule(id)`. `toBuildReportCheck` lässt `downgraded` weg.
   - `runCheck` liefert nach der Ausgabe-Prüfung `pages: [{ path, title, description }]` (ohne 404, nach Pfad
     sortiert, höchstens 500, Texte gekappt wie im Core, fehlende Angabe `null`), aus derselben Quelle wie

@@ -189,7 +189,7 @@ bitte ihn, sie sich anzusehen. Veröffentlicht läuft die Seite zuerst unter ein
 `<name>.dealsystem.site`; eine eigene Domain kommt später (Schritt 8).
 
 Darunter steht der Stand der Seite: „Live: Version … unter …“ oder „Noch nichts live“, und nur wenn etwas fehlt,
-die fehlenden Rechtstexte. Mit `--json` steht er in `data.site`: `live`, `liveVersion` (Nummer oder `null`),
+die fehlenden Rechtstexte. Mit `--json` steht er in `data.site`: `live`, `liveVersionNumber` (Nummer oder `null`),
 `legalMissing` (Liste, leer = vollständig) und `publicUrl`. Genauso bei `npx dealsystem status`. Nennt `deploy`
 Dateien, die „nicht hochgeladen“ wurden, weil sie direkt im Projektordner liegen: Was die Seite braucht, gehört
 nach `static/` oder `src/`.

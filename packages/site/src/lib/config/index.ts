@@ -476,6 +476,15 @@ function checkRenames(
 	}
 }
 
+/**
+ * Leerraum am Rand oder Steuerzeichen in einem Auswahltext. Der Core kürzt beides beim Lesen des Manifests weg: Eine
+ * Kurzform `'Wohnung '` wäre dort ein anderer Wert als im Formular, und jede Anfrage scheiterte an der Prüfung.
+ */
+function untidyOptionText(text: string): boolean {
+	// eslint-disable-next-line no-control-regex
+	return text !== text.trim() || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(text);
+}
+
 /** Prüft `options` eines Auswahlfeldes: Kurzform oder `{ value, label }`, Werte je Feld eindeutig. */
 function checkOptions(options: unknown, name: string, path: string, problems: ConfigProblem[]): void {
 	if (!Array.isArray(options) || options.length === 0) {
@@ -503,6 +512,13 @@ function checkOptions(options: unknown, name: string, path: string, problems: Co
 				});
 				return;
 			}
+			if (untidyOptionText(option)) {
+				problems.push({
+					path: at,
+					message: `Der Auswahlwert "${option}" hat Leerzeichen am Rand oder Steuerzeichen. Schreib ihn ohne: "${option.trim()}".`,
+				});
+				return;
+			}
 			value = option;
 		} else if (isRecord(option)) {
 			for (const key of Object.keys(option)) {
@@ -527,6 +543,11 @@ function checkOptions(options: unknown, name: string, path: string, problems: Co
 				problems.push({
 					path: `${at}.label`,
 					message: `label ist ein Text mit 1 bis ${OPTION_LABEL_MAX_LENGTH} Zeichen, z. B. label: "Verfügbar".`,
+				});
+			} else if (untidyOptionText(option.label)) {
+				problems.push({
+					path: `${at}.label`,
+					message: `label "${option.label}" hat Leerzeichen am Rand oder Steuerzeichen. Schreib ihn ohne: "${option.label.trim()}".`,
 				});
 			}
 			value = option.value;

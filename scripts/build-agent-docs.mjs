@@ -47,7 +47,7 @@ const GENERATED = '<!-- Erzeugt von scripts/build-agent-docs.mjs. Nicht von Hand
 const COMPONENT_GROUPS = [
 	['Text', ['Text', 'RichText', 'Link']],
 	['Bild und Video', ['MediaImage', 'MediaVideo']],
-	['Formular und Listen', ['LeadForm', 'LeadHoneypot', 'Booker', 'CollectionList']],
+	['Formulare, Listen', ['LeadForm', 'LeadHoneypot', 'PrivacyNote', 'Booker', 'CollectionList']],
 	['Fremde Dienste', ['MapEmbed', 'Embed', 'ExternalScript']],
 	['Einwilligung', ['CookieBanner', 'ConsentGate', 'Tracking']],
 	['Rechtliches', ['Impressum', 'Datenschutz', 'SiteFooterLegal']],
@@ -81,6 +81,7 @@ const COMPONENTS = [
 	'MediaVideo',
 	'LeadForm',
 	'LeadHoneypot',
+	'PrivacyNote',
 	'Booker',
 	'CollectionList',
 	'MapEmbed',

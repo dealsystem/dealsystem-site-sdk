@@ -186,8 +186,8 @@ export async function statusCommand(ctx: CommandContext): Promise<CommandResult>
 			? site.domains.map((d) => `  ${d.host} (${d.kind}${d.active ? ', aktiv' : ', noch nicht aktiv'})`)
 			: ['  keine']),
 	];
-	// `site`: Angaben der Seite plus Stand (`SiteState`, gleiche Form wie bei `deploy`). `liveVersion` ist ab 1.0 die
-	// Nummer der Live-Version; Kennung und Daten stehen in `liveVersionId` und `versions`.
+	// `site`: Angaben der Seite plus Stand (`SiteState`, gleiche Felder wie bei `deploy`). Gemeinsam sind nur
+	// `status` (derselbe Wert) und `publicUrl` (bei älterem Core sonst `null`); `site.liveVersion` bleibt das Objekt.
 	return {
 		exitCode: EXIT.ok,
 		data: { ...base, site: { ...site, ...state }, versions, legal },

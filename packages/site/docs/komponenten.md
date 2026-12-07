@@ -394,6 +394,29 @@ export interface LeadHoneypotProps {
 }
 ```
 
+## PrivacyNote
+
+Datenschutz-Hinweis über dem Absenden: ein Satz in der Anrede der Seite (Sie oder
+Du) mit Link auf `/datenschutz`. Fest: Text und Ziel lassen sich nicht ändern.
+`<LeadForm>` und `<Booker>` bringen ihn schon mit; in einer eigenen Oberfläche
+mit `createLeadClient()` oder `createBookingClient()` setzt du ihn selbst, direkt
+über den Knopf zum Absenden.
+
+```svelte
+<PrivacyNote kind="lead" />
+```
+
+Eigenschaften:
+
+```ts
+export interface PrivacyNoteProps {
+  /** `lead` für eine Anfrage (Standard), `booking` für eine Terminbuchung. */
+  kind?: 'lead' | 'booking';
+  /** Eigene Klasse für die Gestaltung. */
+  class?: string;
+}
+```
+
 ## Booker
 
 Terminbuchung auf der Seite: Tag wählen, Uhrzeit wählen, Angaben, Bestätigung. Die freien Zeiten,

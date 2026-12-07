@@ -398,7 +398,10 @@ export function scanSlots(code: string, file: string): FoundSlot[] {
 
 /**
  * Führt die Slots aller Dateien zusammen. Derselbe Schlüssel darf mehrfach
- * vorkommen, aber nur mit demselben Typ und demselben Standardwert.
+ * vorkommen, aber nur mit demselben Typ und demselben Standardwert. Ein früherer
+ * Schlüssel (`renamedFrom`, `aliases`) darf kein Schlüssel sein, den ein Slot noch
+ * nutzt, und gehört zu genau einem neuen; sonst wäre unklar, wohin der Text des
+ * Kunden wandert (wie bei Formularen und Sammlungen).
  */
 export function mergeSlots(found: readonly FoundSlot[]): ContentSlotDef[] {
 	const byKey = new Map<string, FoundSlot>();
@@ -422,6 +425,28 @@ export function mergeSlots(found: readonly FoundSlot[]): ContentSlotDef[] {
 				slot.line,
 				`Der Schlüssel "${slot.key}" wird schon in ${where} verwendet, dort mit einem anderen Standardwert. Gleiche die Werte an oder vergib einen eigenen Schlüssel.`,
 			);
+		}
+	}
+	const claimed = new Map<string, FoundSlot>();
+	for (const slot of found) {
+		for (const old of slot.aliases ?? []) {
+			const inUse = byKey.get(old);
+			if (inUse) {
+				throw new SlotScanError(
+					slot.file,
+					slot.line,
+					`Slot "${slot.key}": renamedFrom "${old}" ist ein Schlüssel, den ${inUse.file}:${inUse.line} noch nutzt. Umbenennen heißt: Der alte Schlüssel verschwindet aus dem Code.`,
+				);
+			}
+			const owner = claimed.get(old);
+			if (owner && owner.key !== slot.key) {
+				throw new SlotScanError(
+					slot.file,
+					slot.line,
+					`Slot "${slot.key}": renamedFrom "${old}" steht schon bei "${owner.key}" (${owner.file}:${owner.line}). Ein alter Schlüssel gehört zu genau einem neuen.`,
+				);
+			}
+			claimed.set(old, slot);
 		}
 	}
 	return [...byKey.values()]

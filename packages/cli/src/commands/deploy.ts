@@ -465,9 +465,13 @@ export async function deployCommand(ctx: CommandContext): Promise<CommandResult>
 
 	const preview = `Vorschau von Version ${version.number}: ${version.previewUrl ?? '(keine Vorschau-Adresse gemeldet)'}`;
 	// Warnungen, die nur der Server kennt (z. B. `MAN-001`); die der lokalen Prüfung stehen schon in `warnings`.
-	const localRules = new Set(check.warnings.map((w) => w.rule));
+	// Gleich heißt: dieselbe Regel, Datei und Meldung. Nur nach der Regel zu filtern verschluckte einen zweiten Fund
+	// derselben Regel, den nur der Server kennt.
+	const findingKey = (f: { rule: string; file?: string | null; message: string }) =>
+		JSON.stringify([f.rule, f.file ?? null, f.message]);
+	const localFindings = new Set(check.warnings.map(findingKey));
 	const serverOnly = serverWarningLines(
-		(version.checkResult?.warnings ?? []).filter((w) => !localRules.has(w.rule)),
+		(version.checkResult?.warnings ?? []).filter((w) => !localFindings.has(findingKey(w))),
 	);
 	if (!ctx.flag('publish')) {
 		const site = await currentSiteState(ctx, siteId);

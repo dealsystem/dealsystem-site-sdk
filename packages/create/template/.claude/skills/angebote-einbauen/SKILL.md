@@ -14,7 +14,7 @@ Der Starter enthält die Sammlung `angebote` mit Liste (`src/routes/angebote/`) 
    `:slug`, `indexRoute` und die `fields`. Bilder sind Felder vom Typ `image` oder `gallery`. Zahlen (Preis,
    Zimmer, Fläche, Baujahr) sind `type: 'number'`, nie `text` (`QUA-012`); Einheit und Tausenderpunkte kommen
    erst in der Ausgabe dazu. Ein bestehendes Feld mit Einträgen stellst du nur nach Rücksprache um: Die alten
-   Werte kommen als Text, bis der Kunde jeden Eintrag neu speichert; die Ausgabe muss beides zeigen können
+   Werte kommen als Text, bis der Kunde im CRM eine Zahl einträgt; die Ausgabe muss beides zeigen können
    (`typeof`-Prüfung wie `preisText()` in `src/lib/preis.ts`). Ein Feld vom Typ `file` nimmt nur PDF; ein
    Video lässt sich im CRM nicht hochladen. Für ein Video je Eintrag nimm ein
    Feld vom Typ `url` für den YouTube- oder Vimeo-Link und gib es mit `<Embed>` aus (Skill `extern-einbinden`).
@@ -33,7 +33,8 @@ Der Starter enthält die Sammlung `angebote` mit Liste (`src/routes/angebote/`) 
 7. Die Inhalte selbst pflegt der Kunde im CRM unter Eigene Website → Inhalte. Leg keine Beispiel-Angebote im
    Code an. Ändert er dort etwas, erneuert DealSystem die Seite von selbst.
    Eine Sammlung oder ein Feld umbenennen: beim neuen Namen `renamedFrom: 'alter-name'`, sonst bleiben die
-   Einträge unter dem alten Namen liegen (Warnung `MAN-001` beim Hochladen). `renamedFrom` bleibt im Code stehen.
+   Einträge unter dem alten Namen liegen (Warnung `MAN-001` beim Hochladen). `renamedFrom` bleibt im Code stehen;
+   der alte Name ist so lange für Neues gesperrt.
 8. Prüfen: `npm run check`, `npm run build`, `npx dealsystem check --output build`. Das geht ohne Anmeldung.
    „Geprüft“ sagst du dem Kunden nur, wenn die Ausgabe mit „Prüfung bestanden: Quelltext und fertige Seite
    geprüft“ endet.

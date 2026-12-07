@@ -39,8 +39,11 @@ export interface SiteState {
 	status: string;
 	/** Ist eine Version live? */
 	live: boolean;
-	/** Nummer der Live-Version, sonst `null`. */
-	liveVersion: number | null;
+	/**
+	 * Nummer der Live-Version, sonst `null`. Eigener Name: `status` meldet unter `site.liveVersion` weiter die
+	 * Live-Version als Objekt (`--json` ändert sich nur additiv).
+	 */
+	liveVersionNumber: number | null;
 	/** Fehlende Pflichtangaben für die Rechtstexte (`imprintHtml` …); leer = vollständig oder Stand unbekannt. */
 	legalMissing: string[];
 	/** Hauptadresse: vom Core (`publicUrl`), bei einem älteren Core `https://` + Hauptdomain bzw. Standard-Host. */
@@ -52,7 +55,7 @@ export function siteState(site: WebsiteDetails): SiteState {
 	return {
 		status: site.status,
 		live: site.liveVersionId !== null,
-		liveVersion: site.liveVersion?.number ?? null,
+		liveVersionNumber: site.liveVersion?.number ?? null,
 		legalMissing: [...(site.legalProfileMissing ?? [])],
 		publicUrl: site.publicUrl ?? (host ? `https://${host}` : null),
 	};
@@ -63,7 +66,7 @@ export function siteStateLines(state: SiteState): string[] {
 	const address = state.publicUrl ?? '(keine Adresse gemeldet)';
 	return [
 		state.live
-			? `Live: Version ${state.liveVersion ?? '?'} unter ${address}.`
+			? `Live: Version ${state.liveVersionNumber ?? '?'} unter ${address}.`
 			: `Noch nichts live. Nach dem Veröffentlichen erreichbar unter ${address}.`,
 		...(state.legalMissing.length ? [legalStatusLine({ complete: false, missing: state.legalMissing })] : []),
 	];

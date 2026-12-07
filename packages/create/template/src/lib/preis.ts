@@ -5,8 +5,8 @@ const euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR'
 
 /**
  * Preis zum Anzeigen; leer, wenn keiner eingetragen ist. Ein Text kommt unverändert zurück: Wird ein Feld mit
- * Einträgen von `text` auf `number` umgestellt, bleibt der gespeicherte Text, bis der Eintrag im CRM neu
- * gespeichert wird.
+ * Einträgen von `text` auf `number` umgestellt, bleibt der gespeicherte Text, bis im CRM eine Zahl
+ * eingetragen wird.
  */
 export function preisText(preis: number | string | null | undefined): string {
 	if (typeof preis === 'string') return preis.trim();

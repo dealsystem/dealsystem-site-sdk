@@ -50,7 +50,7 @@ Jede Regel mit Korrektur: `regeln.md`.
 - Schlüssel mit Daten im CRM nur mit `renamedFrom` umbenennen.
 - Jede Seite: eine `h1`, Titel und Beschreibung über `<Seo>`, kein `<title>`. `<SiteHead />`, `<CookieBanner />` und `<SiteFooterLegal />` bleiben im Layout.
 - Titel, Vorschaubild, Favicon ändert der Kunde unter Einstellungen → Google und Teilen (`seo.md`).
-- Barrierefrei bauen: `gestaltung.md`.
+- Barrierefrei: `gestaltung.md`.
 - `svelte.config.js` und `vite.config.ts` nicht ändern (`sync --fix-config`). Nur freigegebene Pakete (`npx dealsystem check --allowed`).
 - Kampagnen, Klick-IDs und Seitenaufrufe erfasst das SDK; nicht nachbauen (`rechtstexte.md`).
 
@@ -62,7 +62,7 @@ Unter `.claude/skills/<name>/SKILL.md`; lies den passenden vorher, auch wenn dei
 
 ### Bausteine
 
-Pflichtangaben und Beispiele: `komponenten.md`.
+Mit Pflichtangaben: `komponenten.md`.
 
 {{BAUSTEINE}}
 

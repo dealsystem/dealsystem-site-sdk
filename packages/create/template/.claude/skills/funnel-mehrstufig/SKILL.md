@@ -30,8 +30,9 @@ mit `createLeadClient()` und `createFunnelState()`. Nie mit eigenem `fetch`, nie
      zeigen (`QUA-008` warnt sonst)
    - bei `result.dryRun` (Vorschau oder Testlauf unter `npm run dev`) einen Hinweis „geprüft, aber nicht
      gespeichert“
-   - über dem Absenden den Datenschutz-Hinweis mit Link auf `/datenschutz`, wie im Beispiel. `<LeadForm>` bringt
-     ihn selbst mit, eine eigene Oberfläche nicht. Nicht weglassen, nicht als änderbaren `<Text>`.
+   - über dem Absenden `<PrivacyNote kind="lead" />` (Datenschutz-Hinweis in der Anrede der Seite, Link auf
+     `/datenschutz`), wie im Beispiel. `<LeadForm>` bringt ihn selbst mit, eine eigene Oberfläche nicht. Nicht
+     weglassen, keinen eigenen Satz schreiben.
 4. Barrierefreiheit:
    - Jeder Schritt hat eine Überschrift mit `tabindex="-1"`; nach „Weiter“ und „Zurück“ bekommt sie den Fokus.
    - Fortschritt sichtbar und vorlesbar: „Schritt 2 von 4“ und `<progress>`.

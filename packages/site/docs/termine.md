@@ -90,7 +90,7 @@ Baustein den Ausweichkontakt (Telefon und E-Mail aus den Firmendaten).
   `redirectUrl`, wenn die Regel im CRM weiterleitet; sonst zeig `headline`, `message` und den Ausweichkontakt
   statt der Zeiten. `<Booker>` macht beides selbst. Ein technischer Fehler lässt den Besucher weiter (die Buchung prüft noch einmal).
 
-- Setz über das Buchen den Datenschutz-Hinweis mit Link auf `/datenschutz` (`rechtstexte.md`).
+- Setz über das Buchen `<PrivacyNote kind="booking" />` (Datenschutz-Hinweis, `rechtstexte.md`).
 - Setz `<LeadHoneypot client={termin} />` in die Oberfläche (Bot-Falle) und ruf `termin.prepare()` auf,
   sobald eine Zeit gewählt ist (startet die Sicherheitsprüfung).
 - `book()` gibt nie eine Ausnahme, sondern `{ ok: false, reason, message, fallback }`:

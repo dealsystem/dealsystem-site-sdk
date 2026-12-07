@@ -46,8 +46,8 @@ CRM eins hochgeladen, gilt seins (32 px im Tab, 180 px für iOS, 192 und 512 px 
 `/manifest.webmanifest`, das der Build anlegt). Schreib den Favicon-Link nicht nach `src/app.html`, sonst gäbe
 es zwei (`CNT-004`).
 
-`<SiteHead>` setzt außerdem auf jeder Seite `<link rel="canonical">` und `og:url`: die Hauptadresse der Website
-(`PUBLIC_DEALSYSTEM_SITE_URL`, setzt DealSystem beim Bauen) mit dem Pfad, ohne Abfrage und Anker, nicht auf
+`<SiteHead>` setzt außerdem auf jeder Seite `<link rel="canonical">` (`og:url` mit derselben Adresse setzt `<Seo>`):
+die Hauptadresse der Website (`PUBLIC_DEALSYSTEM_SITE_URL`, setzt DealSystem beim Bauen) mit dem Pfad, ohne Abfrage und Anker, nicht auf
 Fehlerseiten. Verbindet der Kunde eine eigene Domain, zeigt der Link nach dem nächsten Bauen auf sie. Einen
 eigenen canonical-Link gäbe es doppelt; entferne ihn.
 

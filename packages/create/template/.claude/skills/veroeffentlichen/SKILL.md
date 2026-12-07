@@ -16,7 +16,7 @@ auf seinem Rechner läufst, gehst du gleich über die Vorschau und sagst ihm das
 2. Hochladen: `npx dealsystem deploy -m "kurze Notiz, was sich geändert hat"`. Der Befehl wartet, bis
    DealSystem die Seite erzeugt hat, und nennt die Adresse der Vorschau. Darunter steht der Stand der Seite
    („Live: Version … unter …“ oder „Noch nichts live“). Mit `--json` liest du ihn aus `data.site`: `live`,
-   `liveVersion` (Nummer), `legalMissing` (fehlende Rechtsangaben), `publicUrl` (Adresse der Seite).
+   `liveVersionNumber`, `legalMissing` (fehlende Rechtsangaben), `publicUrl` (Adresse der Seite).
    Nennt die Ausgabe Dateien, die „nicht hochgeladen“ wurden: Was die Seite braucht, gehört nach `static/`
    oder `src/`.
 3. Scheitert der lokale Build oder lehnt der Server den Stand ab, stehen die Gründe und ein „Auszug aus dem

@@ -13,6 +13,7 @@ export { default as Impressum, type ImpressumProps } from './components/Impressu
 export { default as Link, type LinkProps } from './components/Link.svelte';
 export { default as LeadForm, type LeadFormProps } from './components/LeadForm.svelte';
 export { default as LeadHoneypot, type LeadHoneypotProps } from './components/LeadHoneypot.svelte';
+export { default as PrivacyNote, type PrivacyNoteProps } from './components/PrivacyNote.svelte';
 export { default as MapEmbed, type MapEmbedProps } from './components/MapEmbed.svelte';
 export { default as MediaImage, type MediaImageProps } from './components/MediaImage.svelte';
 export { default as MediaVideo, type MediaVideoProps } from './components/MediaVideo.svelte';
