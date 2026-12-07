@@ -11,6 +11,11 @@ export interface Website {
 	defaultHost: string | null;
 	/** Aktive Hauptdomain, sonst `null`. */
 	primaryHost: string | null;
+	/**
+	 * Öffentliche Adresse der Seite (`https://<Hauptdomain>`, sonst Standard-Host), wie der Core sie meldet (v1 ab
+	 * SDK 1.0, additiv). `null`, wenn ein älterer Core das Feld nicht liefert; dann gilt `siteState().publicUrl`.
+	 */
+	publicUrl: string | null;
 }
 
 export interface WebsiteDomain {
@@ -96,6 +101,11 @@ export interface ReleaseResult {
 	 * weitere Bestätigung live. Ohne `release` und ohne `legalRebuild` war die Version schon live.
 	 */
 	legalRebuild: { versionId: string; number: number | null; message: string | null } | null;
+	/**
+	 * Hinweise des Servers zum Live-Stand, keine Ablehnung (`MAN-001`: ein Schlüssel mit Daten im CRM fehlt im Code,
+	 * ohne `renamedFrom`). Ältere Server senden keine: `[]`.
+	 */
+	warnings: CheckFinding[];
 }
 
 /** Workspace und Nutzer hinter dem Token (`GET /api/v1/meta/whoami`). */

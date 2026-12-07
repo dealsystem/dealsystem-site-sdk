@@ -65,7 +65,12 @@ stünde wörtlich auf der Seite (`dealsystem check` warnt, CNT-003).
 		maxLength?: number;
 		/** Der Kunde darf den Text im CRM nicht leeren. */
 		required?: boolean;
-		/** Frühere Schlüssel dieses Textes, damit Änderungen des Kunden beim Umbenennen bleiben. */
+		/**
+		 * Früherer Schlüssel (oder Liste), wenn du `key` umbenennst: Der Text des Kunden aus dem CRM wandert mit.
+		 * Bleibt im Code stehen, z. B. `renamedFrom="start.titel"`.
+		 */
+		renamedFrom?: string | readonly string[];
+		/** @deprecated Heißt jetzt `renamedFrom`. Frühere Schlüssel, wirkt wie `renamedFrom`. */
 		aliases?: readonly string[];
 		class?: string;
 		id?: string;
@@ -74,19 +79,22 @@ stünde wörtlich auf der Seite (`dealsystem check` warnt, CNT-003).
 
 <script lang="ts">
 	import { getSiteData } from '../internal/siteData.js';
-	import { resolveTextSlot } from '../slots.js';
+	import { resolveTextSlot, slotAliases } from '../slots.js';
 
 	let {
 		key,
 		default: fallback,
 		as = 'span',
 		multiline = false,
+		renamedFrom,
 		aliases,
 		class: className,
 		id,
 	}: TextProps = $props();
 
-	const text = $derived(resolveTextSlot(getSiteData().slots, key, aliases) ?? fallback);
+	const text = $derived(
+		resolveTextSlot(getSiteData().slots, key, slotAliases(renamedFrom, aliases)) ?? fallback,
+	);
 </script>
 
 <svelte:element this={as} {id} class={[className, multiline && 'ds-text--multiline']} data-ds-slot={key}

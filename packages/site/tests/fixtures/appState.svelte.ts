@@ -2,6 +2,7 @@
 export const page = $state({
 	route: { id: '/' as string | null },
 	url: new URL('http://localhost/'),
+	error: null as { message: string } | null,
 });
 
 /** Stellt die Seite ein, die `<Seo>` sieht. */

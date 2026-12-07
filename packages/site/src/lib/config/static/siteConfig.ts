@@ -5,7 +5,8 @@
 
 import ts from 'typescript';
 import { resolveExternal } from '../../external/resolve.js';
-import type { ExternalDef, ResolvedExternal } from '../../types.js';
+import { renamedFromList } from '../../rename.js';
+import type { ExternalDef, RenamedFrom, ResolvedExternal } from '../../types.js';
 import { validateSiteConfig } from '../index.js';
 import {
 	evaluate,
@@ -38,11 +39,20 @@ export interface ConfigProblem {
 
 export interface SiteConfigData {
 	siteId: string | null;
-	funnels: { key: string; fields: { name: string; standardField: string | null }[] }[];
+	/** `renamedFrom` hier und unten: frühere Namen als Liste, leer ohne Angabe (auch bei nicht festen Werten). */
+	funnels: {
+		key: string;
+		renamedFrom: string[];
+		fields: { name: string; standardField: string | null; renamedFrom: string[] }[];
+	}[];
 	/** Sammlungen mit ihren Feldern, so wie sie in der Datei stehen (nicht feste Angaben als leere Zeichenkette bzw. `null`). */
-	collections: { key: string; fields: { name: string; type: string; label: string | null }[] }[];
+	collections: {
+		key: string;
+		renamedFrom: string[];
+		fields: { name: string; type: string; label: string | null; renamedFrom: string[] }[];
+	}[];
 	/** Terminbuchungen unter `booking`; `eventType` ist der Slug der Terminart, falls angegeben. */
-	bookings: { key: string; eventType: string | null; label: string | null }[];
+	bookings: { key: string; eventType: string | null; label: string | null; renamedFrom: string[] }[];
 	/** Fremde Dienste mit aufgelöster Vorlage; nur die gültigen Einträge. */
 	external: ResolvedExternal[];
 }
@@ -186,25 +196,31 @@ export function readSiteConfig(code: string | null): SiteConfigResult {
 	}
 
 	const record = (v: LiteralValue | undefined): Record<string, LiteralValue> => (isPlainObject(v) ? v : {});
+	const renamed = (v: LiteralValue | undefined): string[] => renamedFromList(v as RenamedFrom | undefined);
 	const funnels = Object.entries(record(root.funnels)).map(([key, def]) => ({
 		key,
+		renamedFrom: renamed(record(def).renamedFrom),
 		fields: (Array.isArray(record(def).fields) ? (record(def).fields as LiteralValue[]) : []).map((f) => ({
 			name: typeof record(f).name === 'string' ? (record(f).name as string) : '',
 			standardField: typeof record(f).standardField === 'string' ? (record(f).standardField as string) : null,
+			renamedFrom: renamed(record(f).renamedFrom),
 		})),
 	}));
 	const collections = Object.entries(record(root.collections)).map(([key, def]) => ({
 		key,
+		renamedFrom: renamed(record(def).renamedFrom),
 		fields: (Array.isArray(record(def).fields) ? (record(def).fields as LiteralValue[]) : []).map((f) => ({
 			name: typeof record(f).name === 'string' ? (record(f).name as string) : '',
 			type: typeof record(f).type === 'string' ? (record(f).type as string) : '',
 			label: typeof record(f).label === 'string' ? (record(f).label as string) : null,
+			renamedFrom: renamed(record(f).renamedFrom),
 		})),
 	}));
 	const bookings = Object.entries(record(root.booking)).map(([key, def]) => ({
 		key,
 		eventType: typeof record(def).eventType === 'string' ? (record(def).eventType as string) : null,
 		label: typeof record(def).label === 'string' ? (record(def).label as string) : null,
+		renamedFrom: renamed(record(def).renamedFrom),
 	}));
 	const siteId =
 		typeof root.siteId === 'string' && UUID_PATTERN.test(root.siteId) ? root.siteId.toLowerCase() : null;

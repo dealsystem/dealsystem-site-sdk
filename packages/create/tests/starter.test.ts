@@ -45,6 +45,17 @@ const page = (dir: string, file: string) => readFile(join(dir, 'build', file), '
 /** HTML ohne die Sicherheitsregeln im Kopf: Dort stehen erlaubte Adressen, geladen wird davon nichts. */
 const withoutCsp = (html: string) => html.replace(/<meta http-equiv="content-security-policy"[^>]*>/i, '');
 
+/**
+ * Adressen, die der Browser von fremden Servern lädt. `<link rel="canonical">` und `rel="alternate"` nennen nur
+ * die eigene Adresse der Seite (SDK 1.0: `<SiteHead>` setzt canonical), sie laden nichts.
+ */
+const externalLoads = (html: string): (string | undefined)[] =>
+	[
+		...withoutCsp(html)
+			.replace(/<link\b[^>]*\brel="(?:canonical|alternate)"[^>]*>/gi, '')
+			.matchAll(/(?:src|href)="((?:https?:)?\/\/[^"]+)"/g),
+	].map((m) => m[1]);
+
 describe('Starter ohne Inhalte aus dem CRM (erster Tag)', () => {
 	let project: StarterProject;
 
@@ -119,8 +130,7 @@ describe('Starter ohne Inhalte aus dem CRM (erster Tag)', () => {
 			'datenschutz.html',
 		]) {
 			const html = withoutCsp(await page(project.dir, file));
-			const external = [...html.matchAll(/(?:src|href)="((?:https?:)?\/\/[^"]+)"/g)].map((m) => m[1]);
-			expect(external, file).toEqual([]);
+			expect(externalLoads(html), file).toEqual([]);
 			expect(html, file).not.toMatch(/fonts\.googleapis|gstatic|googletagmanager|facebook/);
 		}
 		// Die Schrift liegt als Datei in der Seite.
@@ -495,10 +505,7 @@ describe('Terminbuchung aus dem Skill im Starter (echter Build)', () => {
 		const csp = /<meta http-equiv="content-security-policy" content="([^"]+)"/.exec(html)?.[1] ?? '';
 		expect(csp).toMatch(/connect-src 'self' https:\/\/app\.dealsystem\.io[ ;]/);
 		expect(csp).not.toMatch(/calendly|frame-src[^;]*https:\/\/(?!www\.openstreetmap\.org)/);
-		const external = [...withoutCsp(html).matchAll(/(?:src|href)="((?:https?:)?\/\/[^"]+)"/g)].map(
-			(m) => m[1],
-		);
-		expect(external).toEqual([]);
+		expect(externalLoads(html)).toEqual([]);
 	});
 });
 
@@ -522,6 +529,13 @@ describe('Starter mit Inhalten aus dem CRM', () => {
 			siteUrl: 'https://muster-immobilien.de',
 		});
 		expect([...problems(source), ...problems(output)]).toEqual([]);
+		// „Google und Teilen“: Titel und Beschreibung je Seite aus der fertigen Ausgabe (SDK 1.0, für den Build-Bericht).
+		expect(output.pages?.find((p) => p.path === '/angebote/altbau-suedvorstadt')).toEqual({
+			path: '/angebote/altbau-suedvorstadt',
+			title: 'Sanierter Altbau in der Südvorstadt – Muster Immobilien',
+			description: 'Drei Zimmer, Balkon, ruhige Lage.',
+		});
+		expect(source.pages).toBeUndefined();
 	});
 
 	it('zeigt Texte, Angebote und Rechtstexte des Kunden', async () => {
@@ -537,6 +551,8 @@ describe('Starter mit Inhalten aus dem CRM', () => {
 		const detail = await page(project.dir, 'angebote/altbau-suedvorstadt.html');
 		expect(detail).toMatch(/<h1[^>]*>Sanierter Altbau in der Südvorstadt<\/h1>/);
 		expect(detail).toContain('<strong>Balkon</strong>');
+		// Der Preis ist im CRM eine Zahl (`number`), die Seite setzt Tausenderpunkte und Euro.
+		expect(detail).toMatch(/Leipzig · 320\.000\s€/);
 		// Ein Angebot ohne Bild und ohne Beschreibung bricht nichts.
 		expect(await page(project.dir, 'angebote/baugrundstueck-markkleeberg.html')).toContain(
 			'Baugrundstück in Markkleeberg',

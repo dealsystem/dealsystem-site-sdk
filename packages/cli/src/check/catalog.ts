@@ -1,9 +1,11 @@
 // Regelkatalog von `dealsystem check` (Konzept Abschnitt 7, „Regeln von dealsystem check“).
-// Neue Regeln kommen zuerst als Warnung und werden frühestens mit der nächsten Minor-Version zum Fehler,
-// sonst scheitert der Inhalts-Rebuild einer unveränderten Seite. `RULE_SET_VERSION` steigt, sobald sich
-// das Urteil ändern kann: eine neue oder geänderte Fehler-Regel, ein geänderter Schweregrad. Der Core gibt
-// die Version dem Build-Host vor (`SELF_SITE_RULE_SET_VERSION`); weicht sie ab, scheitert jeder Build.
-// Eine neue Warnung lässt das Urteil gleich und erhöht die Version deshalb nicht (CNT-003).
+// Neue Regeln kommen zuerst als Warnung und werden frühestens mit der nächsten Minor-Version zum Fehler.
+// `RULE_SET_VERSION` steigt, sobald sich das Urteil ändern kann: eine neue oder geänderte Fehler-Regel, ein
+// geänderter Schweregrad. Der Core gibt die Version dem Build-Host vor (`SELF_SITE_RULE_SET_VERSION`); weicht sie
+// ab, scheitert jeder Build. Eine neue Warnung lässt das Urteil gleich und erhöht die Version deshalb nicht (CNT-003).
+// Inhalts-Rebuilds prüfen nachsichtig (`runCheck({ lenient: true })`): Fehler werden Warnungen, außer bei harten
+// Regeln (`hard`, Vertrag ab SDK 1.0, Abschnitt 4 „Regeln“). So baut Code, der einmal angenommen wurde, mit neuen
+// Inhalten weiter, auch wenn der Katalog inzwischen strenger ist.
 
 import type { RuleMeta } from './types.js';
 
@@ -11,10 +13,27 @@ import type { RuleMeta } from './types.js';
 // für Seiten mit `dealsystemCsp()`; Seiten mit der festen CSP bis SDK 0.1 bekommen sie als Warnung.
 export const RULE_SET_VERSION = '3';
 
-/** Bereich von `@dealsystem/site`, den dieser Regelkatalog kennt. Der Build-Host gibt seinen eigenen mit. */
-export const DEFAULT_SDK_RANGE = '>=0.1.0 <2.0.0';
+/**
+ * Bereich von `@dealsystem/site` für `npx dealsystem check` auf dem Rechner des Kunden. Der Build-Host gibt immer
+ * seinen eigenen mit (`sdkRange` aus dem Job: Uploads `>=1.0.0 <2.0.0`, Inhalts-Rebuilds `>=0.2.0 <2.0.0`); dann
+ * gilt dieser Wert nicht.
+ */
+export const DEFAULT_SDK_RANGE = '>=1.0.0 <2.0.0';
 
-export const RULES: readonly RuleMeta[] = [
+/**
+ * Harte Regeln: bleiben auch bei `lenient: true` Fehler. Alle `SEC-*` (Sicherheit, auch SEC-011, das an der Domain
+ * hängt und sich gerade im Inhalts-Rebuild ändert) und alle `BLD-*` (Build-Host), dazu die Grenzen der Ausgabe und
+ * die Grundform des Projekts, und `STR-006` (SDK-Bereich): Sonst prüfte niemand, ob ein Inhalts-Rebuild ein SDK
+ * im Bereich des Core hat. Die einzige Stelle, die das festlegt; `RULES[].hard` folgt daraus.
+ */
+const HARD_RULE_PREFIXES: readonly string[] = ['SEC-', 'BLD-'];
+const HARD_RULE_IDS: ReadonlySet<string> = new Set(['QUA-001', 'STR-001', 'STR-002', 'STR-006']);
+
+export function isHardRule(id: string): boolean {
+	return HARD_RULE_IDS.has(id) || HARD_RULE_PREFIXES.some((prefix) => id.startsWith(prefix));
+}
+
+const RULE_DEFS: readonly Omit<RuleMeta, 'hard'>[] = [
 	// ------------------------------------------------------------------ Struktur
 	{
 		id: 'STR-001',
@@ -72,7 +91,7 @@ export const RULES: readonly RuleMeta[] = [
 		severity: 'error',
 		stages: ['source'],
 		title: '`@dealsystem/site` im unterstützten Versionsbereich',
-		fix: 'Aktualisiere mit `npm install @dealsystem/site@latest` und führe `npx dealsystem sync` aus.',
+		fix: 'Aktualisiere mit `npx dealsystem@latest upgrade`: Der Befehl installiert die neuesten Pakete und prüft das Projekt danach.',
 	},
 	{
 		id: 'STR-007',
@@ -375,6 +394,13 @@ export const RULES: readonly RuleMeta[] = [
 		title: 'kein Datei- oder Bildfeld für Videos in Sammlungen (ins CRM lässt sich kein Video hochladen)',
 		fix: "Mach daraus ein Feld vom Typ `url` für den YouTube- oder Vimeo-Link, z. B. `{ name: 'video', type: 'url', label: 'YouTube-Link' }`, und gib es mit `<Embed>` aus. Anleitung: extern.md.",
 	},
+	{
+		id: 'QUA-012',
+		severity: 'warning',
+		stages: ['source'],
+		title: 'Zahlen in Sammlungen (Preis, Zimmer, Fläche, Baujahr …) als `number`, nicht als `text`',
+		fix: "Nutze `type: 'number'`, sonst lässt sich nicht danach sortieren oder filtern, z. B. `{ name: 'preis', type: 'number', label: 'Preis in Euro' }`. Einheit und Tausenderpunkte gehören in die Ausgabe, nicht in den Wert.",
+	},
 	// ------------------------------------------------------------------ Inhalte
 	{
 		id: 'CNT-001',
@@ -402,8 +428,8 @@ export const RULES: readonly RuleMeta[] = [
 		severity: 'warning',
 		stages: ['source'],
 		title:
-			'Titel und Beschreibung über `<Seo>`, Favicon und `noindex` über `<SiteHead>`, damit „Google und Teilen“ im CRM wirkt',
-		fix: 'Ersetze `<title>` und `<meta name="description">` in `<svelte:head>` durch `<Seo title="…" description="…" />` (Import aus `@dealsystem/site`). Ins Haupt-Layout gehört `<SiteHead favicon="/favicon.svg" />`, der Favicon-Link nicht nach `src/app.html`.',
+			'Titel und Beschreibung über `<Seo>`, Favicon, `noindex` und canonical über `<SiteHead>`, damit „Google und Teilen“ im CRM wirkt',
+		fix: 'Ersetze `<title>` und `<meta name="description">` in `<svelte:head>` durch `<Seo title="…" description="…" />` (Import aus `@dealsystem/site`). Ins Haupt-Layout gehört `<SiteHead favicon="/favicon.svg" />`, der Favicon-Link nicht nach `src/app.html`. Einen eigenen `<link rel="canonical">` entfernst du; `<SiteHead>` setzt ihn.',
 	},
 	// ------------------------------------------------- Meldungen des Build-Hosts
 	{
@@ -428,6 +454,12 @@ export const RULES: readonly RuleMeta[] = [
 		fix: 'Entferne Symlinks und Dateien außerhalb des Projekts und verkleinere große Dateien. Lade nur mit `npx dealsystem deploy` hoch; es packt ausschließlich die erlaubten Dateien.',
 	},
 ];
+
+/** Der Katalog; `hard` aus `isHardRule`. */
+export const RULES: readonly (RuleMeta & { hard: boolean })[] = RULE_DEFS.map((rule) => ({
+	...rule,
+	hard: isHardRule(rule.id),
+}));
 
 const BY_ID = new Map(RULES.map((r) => [r.id, r]));
 

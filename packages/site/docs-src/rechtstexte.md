@@ -26,6 +26,12 @@ Der Starter enthält das alles. Entferne nichts davon (`PRV-004`, `PRV-005`).
 `<Impressum />` und `<Datenschutz />` geben genau den Text aus dem CRM aus. Überschriften im Text des
 Kunden ordnen sie von selbst unter die Überschrift der Seite ein.
 
+`<LeadForm>` und `<Booker>` zeigen über dem Absenden immer einen kurzen Datenschutz-Hinweis mit Link auf
+`/datenschutz`, in der Anrede der Seite. Er ist fest: keine Eigenschaft und kein Text in `texts` ändert oder
+entfernt ihn. Schreib keinen eigenen dazu. Baust du eine eigene Formular-Oberfläche (`createLeadClient`,
+`createBookingClient`), setz `<PrivacyNote kind="lead" />` bzw. `kind="booking"` über das Absenden (Skill
+`funnel-mehrstufig`).
+
 ## Wenn ein Text fehlt
 
 Solange der Kunde einen Text nicht eingetragen hat, zeigt die Vorschau an seiner Stelle einen Hinweis, wo er

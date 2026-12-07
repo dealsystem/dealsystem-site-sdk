@@ -1,8 +1,8 @@
 // Einstieg der CLI: Argumente lesen, Befehl ausführen, Ergebnis als Text oder JSON ausgeben.
 // Alles läuft ohne Rückfragen; die einzige Ausnahme ist die Bestätigung beim Live-Schalten am Terminal.
 
-import { readFileSync } from 'node:fs';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
+import { formatNotice, type Notice } from '../api/channel.js';
 import { CliError, EXIT, type ExitCode } from '../api/errors.js';
 import type { DeployApi } from '../api/types.js';
 import { checkCommand } from '../commands/check.js';
@@ -13,8 +13,12 @@ import { imageCommand } from '../commands/image.js';
 import { pullCommand } from '../commands/pull.js';
 import { initCommand, statusCommand } from '../commands/site.js';
 import { syncCommand } from '../commands/sync.js';
+import { upgradeCommand } from '../commands/upgrade.js';
 import { CommandContext, type CommandResult, type OptionValues } from './context.js';
 import type { CliIO } from './io.js';
+import { cliVersion } from './version.js';
+
+export { cliVersion };
 
 type Options = NonNullable<ParseArgsConfig['options']>;
 
@@ -191,6 +195,17 @@ export const COMMANDS: Record<string, CommandDef> = {
 		run: imageCommand,
 		positionals: true,
 	},
+	upgrade: {
+		summary:
+			'SDK und CLI im Projekt auf die neueste Version bringen (auch über eine Hauptversion), danach sync --fix-config und check mit der neuen CLI',
+		usage: 'npx dealsystem@latest upgrade [--tag <tag>]',
+		options: { tag: { type: 'string' } },
+		flags: [
+			'--tag <tag>  npm-Tag oder Version statt `latest`, z. B. `next` für eine Vorabversion',
+			'Ruft die DealSystem-API nicht auf; nur sync holt Inhalte, ohne Anmeldung offline. Hinweise zur neuen Version: node_modules/@dealsystem/site/docs/upgrade.md',
+		],
+		run: upgradeCommand,
+	},
 	status: {
 		summary:
 			'Workspace und Nutzer der Anmeldung, Seite (ID, Slug), Live-Version, Rechtstexte, letzte Versionen, Domains',
@@ -208,17 +223,6 @@ const GLOBAL_FLAGS = [
 	'--api-url <url>  DealSystem-Adresse (Standard: https://app.dealsystem.io, Umgebung DEALSYSTEM_API_URL)',
 	'--quiet  keine Fortschrittsmeldungen auf stderr',
 ];
-
-export function cliVersion(): string {
-	try {
-		const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as {
-			version?: string;
-		};
-		return pkg.version ?? '0.0.0';
-	} catch {
-		return '0.0.0';
-	}
-}
 
 export function helpText(command?: string): string {
 	const def = command ? COMMANDS[command] : undefined;
@@ -252,18 +256,30 @@ export interface RunOptions {
 	apiFactory?: (ctx: CommandContext) => DeployApi;
 }
 
-function emitError(io: CliIO, json: boolean, command: string, error: CliError): ExitCode {
+/**
+ * `--json` ändert sich nur additiv (Vertrag Abschnitt 5): Jede Antwort hat `ok`, `command`, `cliVersion`, `notices`
+ * (Hinweise des Core, immer eine Liste) und `data` bzw. `error`.
+ */
+function emitError(
+	io: CliIO,
+	json: boolean,
+	command: string,
+	error: CliError,
+	notices: readonly Notice[] = [],
+): ExitCode {
 	if (json) {
 		io.stdout(
 			JSON.stringify({
 				ok: false,
 				command,
+				cliVersion: cliVersion(),
 				error: { code: error.code, message: error.message, fix: error.fix },
 				...(error.data !== undefined ? { data: error.data } : {}),
+				notices,
 			}),
 		);
 	} else {
-		io.stderr(`Fehler: ${error.message} – ${error.fix}`);
+		io.stderr([`Fehler: ${error.message} – ${error.fix}`, ...notices.map(formatNotice)].join('\n'));
 	}
 	return error.exitCode;
 }
@@ -280,7 +296,13 @@ export async function run(argv: string[], io: CliIO, options: RunOptions = {}): 
 	if (first === '--version' || first === '-v' || first === 'version') {
 		io.stdout(
 			wantsJson
-				? JSON.stringify({ ok: true, command: 'version', data: { version: cliVersion() } })
+				? JSON.stringify({
+						ok: true,
+						command: 'version',
+						cliVersion: cliVersion(),
+						data: { version: cliVersion() },
+						notices: [],
+					})
 				: cliVersion(),
 		);
 		return EXIT.ok;
@@ -330,15 +352,26 @@ export async function run(argv: string[], io: CliIO, options: RunOptions = {}): 
 	}
 
 	const json = values.json === true;
+	let ctx: CommandContext | undefined;
 	try {
-		const ctx = new CommandContext(io, first, values, positionals, options.apiFactory);
+		ctx = new CommandContext(io, first, values, positionals, options.apiFactory);
 		const result = await def.run(ctx);
+		const notices = ctx.channel.notices;
 		if (json)
-			io.stdout(JSON.stringify({ ok: result.exitCode === EXIT.ok, command: first, data: result.data }));
-		else io.stdout(result.text);
+			io.stdout(
+				JSON.stringify({
+					ok: result.exitCode === EXIT.ok,
+					command: first,
+					cliVersion: cliVersion(),
+					data: result.data,
+					notices,
+				}),
+			);
+		else io.stdout([result.text, ...notices.map(formatNotice)].join('\n'));
 		return result.exitCode;
 	} catch (e) {
-		if (e instanceof CliError) return emitError(io, json, first, e);
+		const notices = ctx?.channel.notices ?? [];
+		if (e instanceof CliError) return emitError(io, json, first, e, notices);
 		return emitError(
 			io,
 			json,
@@ -349,6 +382,7 @@ export async function run(argv: string[], io: CliIO, options: RunOptions = {}): 
 				'Führe den Befehl erneut aus. Bleibt der Fehler, melde ihn an DealSystem.',
 				EXIT.failed,
 			),
+			notices,
 		);
 	}
 }

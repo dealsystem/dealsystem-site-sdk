@@ -1,6 +1,6 @@
 {
 	"name": "@dealsystem/site",
-	"version": "0.2.8",
+	"version": "1.0.0",
 	"publishConfig": {
 		"access": "public"
 	},
@@ -31,6 +31,7 @@
 		"contract",
 		"docs",
 		"agent-files",
+		"project.json",
 		"!dist/**/*.test.*"
 	],
 	"svelte": "./dist/index.js",
@@ -64,6 +65,7 @@
 		"./docs/*": "./docs/*",
 		"./contract/site-api.v1.json": "./contract/site-api.v1.json",
 		"./contract/ds-content.v1.json": "./contract/ds-content.v1.json",
+		"./project.json": "./project.json",
 		"./package.json": "./package.json"
 	},
 	"engines": {

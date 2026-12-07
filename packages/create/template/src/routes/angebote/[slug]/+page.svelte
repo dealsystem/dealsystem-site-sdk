@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { MediaImage, RichText, Seo, Text } from '@dealsystem/site';
+	import { preisText } from '$lib/preis';
 
 	let { data } = $props();
 
 	const angebot = $derived(data.angebot);
+	const eckdaten = $derived([angebot.data.ort, preisText(angebot.data.preis)].filter(Boolean).join(' · '));
 </script>
 
 <Seo
@@ -17,10 +19,8 @@
 	<div class="page">
 		<p><a href={resolve('/angebote')}>Zurück zu allen Angeboten</a></p>
 		<h1>{angebot.data.titel}</h1>
-		{#if angebot.data.ort || angebot.data.preis}
-			<p class="muted">
-				{[angebot.data.ort, angebot.data.preis].filter(Boolean).join(' · ')}
-			</p>
+		{#if eckdaten}
+			<p class="muted">{eckdaten}</p>
 		{/if}
 
 		<MediaImage

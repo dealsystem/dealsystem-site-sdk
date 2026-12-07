@@ -96,7 +96,7 @@ describe('dealsystem() im Build', () => {
 		const manifest = JSON.parse(
 			await readFile(join(root, 'manifest-out/manifest.json'), 'utf8'),
 		) as SiteManifest;
-		expect(manifest.manifestVersion).toBe(1);
+		expect(manifest.manifestVersion).toBe(2);
 		expect(manifest.sdkVersion).toBe(SDK_VERSION);
 		expect(manifest.siteId).toBe('s1');
 		expect(manifest.routes).toEqual(['/', '/kontakt']);

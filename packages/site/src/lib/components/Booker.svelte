@@ -12,7 +12,8 @@ Fragen, Reihenfolge) richtet der Kunde im CRM unter Kalender → Buchungsseiten 
 dann Termin“ (`contact_first`), fragt der Baustein zuerst Kontaktdaten und Fragen ab und zeigt danach die freien
 Zeiten; sonst umgekehrt. Zeiten erscheinen in der Zeitzone des
 Besuchers, die des Kalenders steht als Hinweis dabei. Farben und Rundungen wie bei `<LeadForm>` über
-CSS-Variablen, z. B. `--ds-color-primary`.
+CSS-Variablen, z. B. `--ds-color-primary`. Über dem Absenden steht immer der Datenschutz-Hinweis mit Link auf
+`/datenschutz`; er lässt sich nicht abschalten oder ändern.
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
@@ -28,8 +29,6 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 		headingLevel?: 2 | 3 | 4;
 		/** Text der Schaltfläche. Standard „Termin buchen“. */
 		submitLabel?: string;
-		/** Adresse der Datenschutzerklärung. Standard `/datenschutz`. */
-		privacyHref?: string;
 		/**
 		 * Einzelne Texte statt der Standardtexte, z. B. `{ phone: 'Mobilnummer' }`. Alle Texte folgen der Anrede aus
 		 * dem CRM (Sie oder Du); Platzhalter wie `{label}` setzt das SDK ein.
@@ -74,6 +73,7 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 	import { consent } from '../consent/consent.svelte.js';
 	import { navigateTo } from '../internal/navigate.js';
 	import { BOOKER_TEXTS } from '../texts/booker.js';
+	import PrivacyNote from './PrivacyNote.svelte';
 	import { fillText, pickTexts } from '../texts/resolve.js';
 	import LeadHoneypot from './LeadHoneypot.svelte';
 
@@ -82,7 +82,6 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 		days = 14,
 		headingLevel = 2,
 		submitLabel,
-		privacyHref = '/datenschutz',
 		texts,
 		addressLabels,
 		locationLabels,
@@ -435,10 +434,8 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 {/snippet}
 
 {#snippet privacy()}
-	<p class="ds-booker__privacy">
-		{t.privacy}
-		<a href={privacyHref}>{t.privacyLink}</a>.
-	</p>
+	<!-- Fest, nicht über `texts` änderbar. -->
+	<PrivacyNote kind="booking" class="ds-booker__privacy" />
 {/snippet}
 
 {#snippet failureBox()}
@@ -812,7 +809,7 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 		white-space: nowrap;
 	}
 	.ds-booker__hint,
-	.ds-booker__privacy,
+	form :global(.ds-booker__privacy),
 	.ds-booker__chosen {
 		margin: 0 0 1rem;
 		font-size: 0.9375rem;

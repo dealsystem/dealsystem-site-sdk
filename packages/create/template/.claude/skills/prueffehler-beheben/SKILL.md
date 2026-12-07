@@ -26,6 +26,11 @@ Nachschlagen: `node_modules/@dealsystem/site/docs/regeln.md` (jede Regel mit Kor
    - zwei `h1` oder übersprungene Ebene → Überschriften ordnen
    - langer fester Text → `<Text>` oder `<RichText>` mit `key` und `default`
    - `\n` im `default="…"` (`CNT-003`) → `default={'Zeile 1\nZeile 2'}` in geschweiften Klammern
+   - Zahl als Text in einer Sammlung (`QUA-012`, z. B. `preis`, `zimmer`, `flaeche`) → `type: 'number'`,
+     Einheit erst in der Ausgabe
+   - „Hinweise von DealSystem“ mit `MAN-001` nach `deploy` oder `publish`: Ein Formular, eine Sammlung oder
+     Buchung mit Daten im CRM fehlt im Code → beim neuen Namen `renamedFrom: 'alter-name'`, oder den Schlüssel
+     zurückholen. Die Daten bleiben im CRM.
 5. Erneut prüfen, bis die Ausgabe mit „Prüfung bestanden: Quelltext und fertige Seite geprüft“ endet.
 6. Dem Kunden zeigst du die Meldungen nicht. Erst wenn eine Meldung nach drei Versuchen bleibt, sag ihm in
    einem Satz, was nicht geht.

@@ -1,4 +1,11 @@
-import { defineSite, handleHttpError, siteApiOrigin, validateSiteConfig } from '../src/lib/config/index.js';
+import {
+	buildCspDirectives,
+	defineSite,
+	handleHttpError,
+	parseApiBase,
+	siteApiOrigin,
+	validateSiteConfig,
+} from '../src/lib/config/index.js';
 
 const valid = {
 	siteId: 's1',
@@ -146,9 +153,55 @@ describe('siteApiOrigin', () => {
 
 	it('fällt ohne Angabe oder bei Unsinn auf die Adresse von DealSystem zurück', () => {
 		expect(siteApiOrigin()).toBe('https://app.dealsystem.io');
-		for (const value of ['', '  ', 'kein-url', 'javascript:alert(1)', "'unsafe-inline'"]) {
+		for (const value of [
+			'',
+			'  ',
+			'kein-url',
+			'javascript:alert(1)',
+			"'unsafe-inline'",
+			'//fremd.de',
+			'/../x',
+		]) {
 			process.env.PUBLIC_DEALSYSTEM_API = value;
 			expect(siteApiOrigin(), value).toBe('https://app.dealsystem.io');
+		}
+	});
+
+	it('ein Pfad derselben Seite (/_ds/api) ergibt self, die CSP nennt self nur einmal', () => {
+		process.env.PUBLIC_DEALSYSTEM_API = '/_ds/api';
+		expect(siteApiOrigin()).toBe('self');
+		expect(buildCspDirectives([], siteApiOrigin())['connect-src']!.filter((s) => s === 'self')).toEqual([
+			'self',
+		]);
+		expect(buildCspDirectives([], 'https://app.dealsystem.io')['connect-src']).toContain(
+			'https://app.dealsystem.io',
+		);
+	});
+});
+
+describe('parseApiBase', () => {
+	it('Adresse oder Pfad derselben Seite, ohne / am Ende; leer bleibt leer', () => {
+		expect(parseApiBase('https://app.dealsystem.io/')).toBe('https://app.dealsystem.io');
+		expect(parseApiBase(' http://localhost:5173 ')).toBe('http://localhost:5173');
+		expect(parseApiBase('https://staging.dealsystem.io/core/')).toBe('https://staging.dealsystem.io/core');
+		expect(parseApiBase('/_ds/api/')).toBe('/_ds/api');
+		expect(parseApiBase(undefined)).toBe('');
+		expect(parseApiBase('  ')).toBe('');
+	});
+
+	it('alles andere ist ungültig', () => {
+		for (const value of [
+			'//fremd.de/api',
+			'/a/../b',
+			'/_ds/api?x=1',
+			'/_ds/api#a',
+			'javascript:alert(1)',
+			'ftp://x.de',
+			'https://a.de/?x=1',
+			'https://nutzer:pw@a.de',
+			'kein-url',
+		]) {
+			expect(parseApiBase(value), value).toBeNull();
 		}
 	});
 });

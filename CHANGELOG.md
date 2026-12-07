@@ -2,10 +2,49 @@
 
 Frühere Versionen sind in den Release-PRs beschrieben (bis 0.2.6, #21).
 
-## Nicht veröffentlicht
+## Nicht veröffentlicht → 1.0.0
 
 ### @dealsystem/site
 
+Ab 1.0 gilt SemVer. Vertrag mit dem Core: `docs/entscheidungen/self-service-vertrag.md` im Core-Repo.
+
+- **Manifest Fassung 2** (`manifestVersion: 2`) mit `reads: { snapshot: [1] }`: welche Fassungen des
+  Inhalts-Schnappschusses das SDK lesen kann. Auswahlwerte stehen dort immer als `{ value, label }`, `renamedFrom`
+  immer als Liste (fehlt, wenn es keine früheren Namen gibt). Ein Core, der nur Fassung 1 kennt, nimmt Uploads dieses
+  SDK nicht an.
+- **Auswahlwerte `{ value, label }`:** `options` an Formular- und Sammlungsfeldern nimmt neben der Kurzform
+  (`'Wohnung'`, Wert = Beschriftung) Objekte an: `{ value: 'efh', label: 'Einfamilienhaus' }`. `value`: Kleinbuchstaben,
+  Ziffern, `_` und `-`, höchstens 64 Zeichen; `label` 1 bis 200 Zeichen; Werte je Feld eindeutig, höchstens 100
+  (sonst `STR-005`). `<LeadForm>` zeigt `label` und sendet `value`; `EntryData` und `LeadValues` liefern den Wert (als
+  Union der Werte, wenn die Konfiguration registriert ist). Neu exportiert: `optionLabel(field, value)` und
+  `normalizeOptions()`.
+- **Umbenennen mit `renamedFrom`** an Formular, Formularfeld, Buchung, Sammlung und Sammlungsfeld (Name oder Liste).
+  Das CRM zieht Einstellungen, Zuordnungen und Einträge mit, sobald die Version live ist. Bis dahin löst das SDK beim
+  Lesen selbst auf: `getCollection`, `getEntry`, `collectionEntries` und die Sitemap finden Einträge unter dem alten
+  Sammlungs-Schlüssel und Werte unter alten Feldnamen; ein umbenanntes Formular trägt den Ein/Aus-Stand seines alten
+  Schlüssels. Geprüft wird das Format wie bei den Schlüsseln, kein Verweis auf sich selbst, kein Name, den es noch
+  gibt, kein alter Name für zwei neue (`STR-005`).
+- **Slots: `renamedFrom` statt `aliases`** an `<Text>`, `<RichText>`, `<Link>` und `<MediaImage key>`. `aliases` wirkt
+  weiter (veraltet); im Manifest stehen beide zusammen unter `aliases`. Wie bei Formularen und Sammlungen bricht der
+  Build ab, wenn ein früherer Schlüssel noch von einem anderen Slot genutzt wird oder bei zwei neuen steht.
+- **Unbekannte `snapshotVersion`** bricht den Build ab: „Dieser Stand des SDK kennt den Inhalts-Schnappschuss nicht
+  (Fassung X). Aktualisiere: npx dealsystem@latest upgrade“. Fehlt die Angabe (alte lokale Kopie), gilt Fassung 1.
+- **Datenschutz-Hinweis fest** in `<LeadForm>` und `<Booker>` über dem Absenden, in der Anrede der Seite, mit Link auf
+  `/datenschutz`, Marker `data-ds-privacy-note`. Nicht abschaltbar: `privacyHref` und die Texte `privacy` und
+  `privacyLink` in `texts` gibt es nicht mehr (Booker: „… um Ihren Termin zu vereinbaren“).
+- **`<PrivacyNote kind="lead" | "booking" />`** (neu): derselbe feste Datenschutz-Hinweis wie in `<LeadForm>` und
+  `<Booker>` (Anrede der Seite, Link auf `/datenschutz`, Marker `data-ds-privacy-note`) für eigene Oberflächen mit
+  `createLeadClient()` oder `createBookingClient()`. `<LeadForm>` und `<Booker>` nutzen ihn selbst.
+- **Auswahltexte ohne Leerraum am Rand:** Eine Kurzform wie `'Wohnung '` oder ein `label` mit Leerzeichen am Rand
+  oder Steuerzeichen ist ein Konfigurationsfehler. Der Core kürzt beides weg; der Wert im Formular passte sonst
+  nicht mehr zum Manifest, und ein Pflicht-Select ließe jede Anfrage scheitern.
+- **`<SiteHead>` setzt `<link rel="canonical">`** aus `PUBLIC_DEALSYSTEM_SITE_URL` und dem Pfad, ohne Abfrage und Anker,
+  genau wie `og:url`. Nicht auf Fehlerseiten und ohne Adresse der Website.
+- **`PUBLIC_DEALSYSTEM_API` darf ein Pfad derselben Seite sein** (`/_ds/api`): Anfragen gehen dann an
+  `/_ds/api/api/site/v1/s/…`, `siteApiOrigin()` liefert `self`. Ohne Angabe bleibt `https://app.dealsystem.io`. Eine
+  Angabe, die weder Adresse noch Pfad ist, bricht den Build ab.
+- **Upload-Liste im Paket:** `@dealsystem/site/project.json` (`{ rootFiles, dirs }`), jetzt mit `CLAUDE.md`. Die CLI
+  liest sie aus dem installierten SDK.
 - **Vertrag** `site-api.v1.json` aus Core ca2122bf9 (#1056): Die Ort-Arten stehen in neuer Reihenfolge (aus einer
   Liste im Core); Werte, Felder und Grenzen sind gleich. Am Client ändert sich nichts.
 - **Videos: YouTube oder Vimeo statt CRM.** Ins CRM lässt sich kein Video hochladen (Datei-Felder nehmen nur PDF).
@@ -17,6 +56,57 @@ Frühere Versionen sind in den Release-PRs beschrieben (bis 0.2.6, #21).
 
 ### dealsystem (CLI)
 
+Ab 1.0 gilt SemVer; verlangt `@dealsystem/site ^1.0.0`. `--json` ändert sich nur additiv.
+
+- **`npx dealsystem@latest upgrade`** (neu): installiert `@dealsystem/site@latest` und `dealsystem@latest` im
+  Projekt, bewusst auch über eine Hauptversion hinweg (`--tag next` für Vorabversionen), und ruft danach die neu
+  installierte CLI des Projekts mit `sync --fix-config` und `check` auf. Nennt die Versionen vorher und nachher und
+  verweist auf `node_modules/@dealsystem/site/docs/upgrade.md`. Ruft die API nicht auf; `sync` läuft ohne
+  Anmeldung oder Netz offline. `--json`: `{ tag, before, after, install, upgradeNotes, sync, check }`.
+- **Kanal Core → CLI:** Jede Anfrage an DealSystem trägt `X-Dealsystem-Cli` und, falls im Projekt installiert,
+  `X-Dealsystem-Sdk` (signierte Speicher-Adressen nicht). Hinweise aus dem Antwort-Header `X-Dealsystem-Notices`
+  (base64url-JSON) gibt jeder Befehl am Ende aus, mit `--json` als `notices` (immer eine Liste); Unlesbares wird
+  still verworfen. Jede `--json`-Antwort enthält `cliVersion`. `client_outdated` erkennt die CLI am Code:
+  „Diese CLI ist zu alt … Aktualisiere: `npx dealsystem@latest upgrade`“. Ein `fix` des Servers geht der eigenen
+  Tabelle vor.
+- **`deploy` und `status` melden den Stand der Seite:** `data.site` mit `status`, `live`, `liveVersionNumber` (Nummer
+  oder `null`), `legalMissing` und `publicUrl` (vom Core, bei älterem Core aus Hauptdomain bzw. Standard-Host). Der
+  Text nennt die Hauptadresse und erwähnt Rechtstexte nur, wenn wirklich etwas fehlt. Bei `status` steht `site` wie
+  bisher mit allen Angaben der Seite, dazu diese Felder; `site.liveVersion` bleibt das Objekt der Live-Version.
+- **Hinweise des Servers zum Live-Stand:** `publish` und `rollback` zeigen die `warnings` der Antwort (z. B.
+  `MAN-001`: ein Schlüssel mit Daten im CRM fehlt im Code, ohne `renamedFrom`) unter „Hinweise von DealSystem
+  (keine Ablehnung)“, mit `--json` als `data.serverWarnings` (fehlt, wenn es keine gibt). `deploy` zeigt Warnungen
+  der fertigen Version, die die lokale Prüfung nicht kennt (gleiche Regel, Datei und Meldung), genauso.
+- **`X-Dealsystem-Sdk` nur mit gültiger Version:** Steht in der `package.json` des SDK keine SemVer-Version (Umbruch,
+  Umlaut, `v`-Präfix), lässt die CLI den Header weg, statt jede Anfrage scheitern zu lassen.
+- **`sync` stellt Skills und AGENTS.md-Block zuerst her**, vor dem Abruf aus dem CRM: Nach „Quellcode
+  herunterladen“ oder auf einem neuen Rechner kommen sie auch dann zurück, wenn die Anmeldung fehlt (Exit-Code 3).
+- **Upload-Liste aus dem SDK:** `deploy` und `check` lesen `@dealsystem/site/project.json` aus dem installierten SDK
+  des Projekts; die eigene Liste (jetzt mit `CLAUDE.md`) gilt nur noch als Rückfall. Dateien direkt im
+  Projektordner, die nicht mitgehen (ohne Punkt-Dateien), nennt `deploy` als Hinweis
+  (`data.notUploadedRootFiles`).
+- **`sync` rät zu `renamedFrom`:** Ein Formular, eine Sammlung oder ein Text, den es nur noch im CRM gibt, bekommt
+  den Rat „schreib `renamedFrom` an den neuen Schlüssel“ statt „lege wieder an“ bzw. `aliases`, mit dem Satz, dass
+  die Daten im CRM bleiben. Schlüssel, die per `renamedFrom` verbunden sind, zählen nicht als Abweichung.
+- **Regelkatalog `dealsystem/check`:**
+  - `runCheck({ lenient: true })` für Inhalts-Rebuilds: Fehler nicht harter Regeln werden Warnungen mit
+    `downgraded: true` (Regel-ID und Meldung bleiben; im Text „Warnung, beim Hochladen ein Fehler“). Hart sind
+    alle `SEC-*` und `BLD-*`, dazu `QUA-001`, `STR-001`, `STR-002` und `STR-006` (SDK-Bereich): Eigenschaft `hard` je Regel im Katalog,
+    `isHardRule(id)`. `toBuildReportCheck` lässt `downgraded` weg.
+  - `runCheck` liefert nach der Ausgabe-Prüfung `pages: [{ path, title, description }]` (ohne 404, nach Pfad
+    sortiert, höchstens 500, Texte gekappt wie im Core, fehlende Angabe `null`), aus derselben Quelle wie
+    `A11Y-008`. Fehlt bei Läufen nur über die Quelle. Neu exportiert: `PAGE_META_LIMITS`, Typ `PageMeta`.
+  - Kein eigener Mindeststand mehr, wenn der Aufrufer `sdkRange` mitgibt (Build-Host: Uploads `>=1.0.0 <2.0.0`,
+    Inhalts-Rebuilds `>=0.2.0 <2.0.0`). `DEFAULT_SDK_RANGE` für `npx dealsystem check` ist `>=1.0.0 <2.0.0`.
+    `STR-006` rät zu `npx dealsystem@latest upgrade`.
+  - **Neue Warnung `QUA-012`:** Ein Sammlungsfeld vom Typ `text`, dessen Name oder Label nach einer Zahl klingt
+    (Preis, Kaufpreis, Miete, Zimmer, Fläche, Wohnfläche, Grundstück, Baujahr, Etage, Anzahl, qm, m2; als ganzer
+    Wortteil oder am Ende eines Kompositums wie „Kaltmiete“), meldet: „Nutze `type: 'number'`, sonst lässt sich
+    nicht nach … sortieren oder filtern.“ Nicht bei „Preisinfo“, „Preis-Hinweis“, „Preis auf Anfrage“ oder
+    „Badezimmer“. Nur eine Warnung, der Regelsatz bleibt 3.
+  - **`CNT-004` meldet einen eigenen `<link rel="canonical">`** in `<svelte:head>` einer Route oder in `src/app.html`:
+    `<SiteHead>` setzt ihn ab 1.0 selbst. Nur eine Warnung, der Regelsatz bleibt 3.
+  - `SEC-008` nimmt `PUBLIC_DEALSYSTEM_API` als Pfad (`/_ds/api`) als gleiche Herkunft (`connect-src 'self'`).
 - **`QUA-001`, `A11Y-009` und `deploy`** raten nicht mehr „lege Videos im CRM ab“ bzw. „Nutze `<MediaVideo>`“,
   sondern YouTube oder Vimeo mit `<Embed>`. Ein Rahmen ohne `title` verweist auf `<Embed>`. Nur Texte; was die
   Regeln prüfen, ist gleich (Regelsatz unverändert).
@@ -24,6 +114,17 @@ Frühere Versionen sind in den Release-PRs beschrieben (bis 0.2.6, #21).
   Label nach Video klingt (`video`, `film`), meldet: Dort lässt sich kein Video hochladen; nimm ein `url`-Feld für
   den YouTube- oder Vimeo-Link und `<Embed>`. Bildfelder wie „Vorschaubild zum Video“ und „Profilmappe“ lösen
   nicht aus. Nur eine Warnung, der Regelsatz bleibt 3.
+
+### create-dealsystem-site
+
+- Der Starter verlangt `@dealsystem/site ^1.0.0` und `dealsystem ^1.0.0`. Überall `npm create dealsystem-site@latest`.
+- **Git:** Der neue Ordner wird ein Git-Repository mit erstem Commit, wenn Git installiert ist. Ohne Git, in einem
+  bestehenden Repository oder ohne `user.name`/`user.email` wird übersprungen, mit Grund in der Ausgabe; die
+  Git-Konfiguration bleibt unberührt, das Anlegen scheitert nie daran. Fehlt `_gitignore` in der Vorlage, schreibt
+  der Starter eine `.gitignore` mit `node_modules/`, `.svelte-kit/`, `build/`, `.env`, `.env.*` und `.dealsystem/`.
+- **Preis als Zahl:** Das Feld `preis` der Beispiel-Sammlung `angebote` hat den Typ `number` („Preis in Euro“);
+  `src/lib/preis.ts` zeigt ihn als „320.000 €“. Sonst meldete der Starter selbst `QUA-012`.
+- README und Kommentare: „Eigene Website → Inhalte“ statt „CMS“.
 
 ## 0.2.8 (22.11.2026)
 

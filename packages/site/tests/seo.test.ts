@@ -172,7 +172,9 @@ describe('<Seo> im fertigen HTML', () => {
 		const head = render(SeoPageHarness, {});
 		expect(head.match(/<title>/g)).toHaveLength(1);
 		expect(head.match(/name="description"/g)).toHaveLength(1);
-		expect(head).toContain('<link rel="canonical"');
+		expect(head).toContain('<link rel="alternate"');
+		// canonical setzt nur <SiteHead>, nie <Seo>.
+		expect(head).not.toContain('canonical');
 	});
 
 	it('Skript im Titel aus dem CRM wird als Text ausgegeben', () => {
@@ -199,6 +201,34 @@ describe('<Seo> im fertigen HTML', () => {
 });
 
 describe('<SiteHead>', () => {
+	const canonicals = (head: string) =>
+		[...head.matchAll(/<link rel="canonical" href="([^"]*)"/g)].map((m) => m[1]);
+
+	it('canonical genau einmal: Adresse der Website und Pfad, ohne Abfrage und Anker, wie og:url', () => {
+		setSiteDataForTests(site());
+		setPageForTests('/angebote/[slug]', '/angebote/altbau?utm_source=x#bilder');
+		const head = render(SiteHead, {});
+		expect(canonicals(head)).toEqual(['https://kunde.de/angebote/altbau']);
+		expect(metas(render(Seo, { title: 'T' }), 'property', 'og:url')).toEqual([
+			'https://kunde.de/angebote/altbau',
+		]);
+		setPageForTests('/');
+		expect(canonicals(render(SiteHead, {}))).toEqual(['https://kunde.de/']);
+	});
+
+	it('kein canonical ohne Adresse der Website und auf Fehlerseiten', async () => {
+		setSiteDataForTests(site({}, { site: { ...testSiteData().site, url: '' } }));
+		expect(render(SiteHead, {})).not.toContain('canonical');
+		setSiteDataForTests(site());
+		const { page } = await import('./fixtures/appState.svelte.js');
+		page.error = { message: 'Not Found' };
+		try {
+			expect(render(SiteHead, {})).not.toContain('canonical');
+		} finally {
+			page.error = null;
+		}
+	});
+
 	it('ohne Favicon im CRM: das Favicon aus dem Code, kein robots', () => {
 		setSiteDataForTests(site());
 		const head = render(SiteHead, { favicon: '/favicon.svg' });

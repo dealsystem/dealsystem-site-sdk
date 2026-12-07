@@ -1,8 +1,9 @@
 import { defineSite } from '@dealsystem/site/config';
 
-// Beschreibt die Seite: ihre Kennung im CRM, die Sammlungen (Inhalte aus dem
-// CMS) und die Formulare. Neue Felder eines Formulars oder einer Sammlung
-// werden hier eingetragen, nirgends sonst.
+// Beschreibt die Seite: ihre Kennung im CRM, die Sammlungen (Inhalte, die der
+// Kunde im CRM unter „Eigene Website → Inhalte“ pflegt) und die Formulare.
+// Neue Felder eines Formulars oder einer Sammlung werden hier eingetragen,
+// nirgends sonst.
 export default defineSite({
 	// Trägt `npx dealsystem init` ein.
 	siteId: '',
@@ -17,7 +18,8 @@ export default defineSite({
 				{ name: 'titel', type: 'text', label: 'Titel', required: true },
 				{ name: 'kurztext', type: 'textarea', label: 'Kurztext für die Übersicht' },
 				{ name: 'ort', type: 'text', label: 'Ort' },
-				{ name: 'preis', type: 'text', label: 'Preis' },
+				// Zahlen als `number` (sortier- und filterbar); `src/lib/preis.ts` setzt „€“ und Tausenderpunkte.
+				{ name: 'preis', type: 'number', label: 'Preis in Euro' },
 				{ name: 'beschreibung', type: 'richtext', label: 'Beschreibung' },
 				{ name: 'bilder', type: 'gallery', label: 'Bilder' },
 			],

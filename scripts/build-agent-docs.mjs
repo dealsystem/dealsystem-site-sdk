@@ -47,7 +47,7 @@ const GENERATED = '<!-- Erzeugt von scripts/build-agent-docs.mjs. Nicht von Hand
 const COMPONENT_GROUPS = [
 	['Text', ['Text', 'RichText', 'Link']],
 	['Bild und Video', ['MediaImage', 'MediaVideo']],
-	['Formular und Listen', ['LeadForm', 'LeadHoneypot', 'Booker', 'CollectionList']],
+	['Formulare, Listen', ['LeadForm', 'LeadHoneypot', 'PrivacyNote', 'Booker', 'CollectionList']],
 	['Fremde Dienste', ['MapEmbed', 'Embed', 'ExternalScript']],
 	['Einwilligung', ['CookieBanner', 'ConsentGate', 'Tracking']],
 	['Rechtliches', ['Impressum', 'Datenschutz', 'SiteFooterLegal']],
@@ -69,6 +69,7 @@ const SKILLS = [
 	['prueffehler-beheben', 'Meldungen von `check`'],
 	['veroeffentlichen', 'hochladen, Vorschau, veröffentlichen'],
 	['domain-verbinden', 'eigene Domain'],
+	['aktualisieren', 'SDK aktualisieren'],
 ];
 
 /** Reihenfolge und Gruppen der Komponenten in der Übersicht. */
@@ -80,6 +81,7 @@ const COMPONENTS = [
 	'MediaVideo',
 	'LeadForm',
 	'LeadHoneypot',
+	'PrivacyNote',
 	'Booker',
 	'CollectionList',
 	'MapEmbed',
@@ -369,7 +371,7 @@ async function build() {
 	page(
 		'konfiguration.md',
 		`${GENERATED}\n\n# dealsystem.config.ts (@dealsystem/site/config)\n\n` +
-			'Eine Datei beschreibt die Seite: ihre Kennung, die Sammlungen (Inhalte aus dem CMS) und die Formulare.\n' +
+			'Eine Datei beschreibt die Seite: ihre Kennung, die Sammlungen (Einträge unter Eigene Website → Inhalte) und die Formulare.\n' +
 			'Felder eines Formulars stehen nur hier. Nach einer Änderung an Sammlungen: `npx dealsystem sync`.\n\n' +
 			(
 				await pick('config/index.ts', [
@@ -469,6 +471,7 @@ async function build() {
 		['seo.md', 'Titel, Vorschaubild, Favicon, noindex'],
 		['regeln.md', 'Prüfregeln mit Korrektur'],
 		['befehle.md', 'Befehle mit Optionen'],
+		['upgrade.md', 'neue Hauptversion'],
 	];
 	for (const [file] of docsIndex) {
 		if (!files.has(join(DOCS_OUT, file)))

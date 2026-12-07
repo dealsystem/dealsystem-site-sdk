@@ -9,6 +9,9 @@ Angaben im Kopf jeder Seite, die für die ganze Website gelten. Gehört einmal i
   `favicon` angibst. Schreib den Favicon-Link nicht zusätzlich in `src/app.html`.
 - „Nicht bei Google anzeigen“: Hat der Kunde das eingestellt, steht auf jeder
   Seite `<meta name="robots" content="noindex">`.
+- Hauptadresse: Jede Seite trägt `<link rel="canonical">` mit der Adresse der
+  Website (`PUBLIC_DEALSYSTEM_SITE_URL`) und dem Pfad, ohne Abfrage und Anker,
+  genau wie `og:url` von `<Seo>`. Schreib keinen eigenen canonical-Link.
 
 - Inhaltsblock: Die Texte und Bilder aus dem CRM (Content-Slots) stehen einmal
   je Seite als `<script type="application/json" id="ds-content">` im Kopf. Der
@@ -39,16 +42,19 @@ Einstieg und Kampagne. Die Besuchs-ID geht nur mit Einwilligung „Marketing“ 
 	import { ownConsentBanner } from '../internal/consentNeed.js';
 	import { DEALSYSTEM_VISITS } from '../internal/providers.js';
 	import { getSiteData } from '../internal/siteData.js';
-	import { faviconLinks, iconType, WEB_MANIFEST_PATH } from '../internal/seo.js';
+	import { faviconLinks, iconType, pageUrl, WEB_MANIFEST_PATH } from '../internal/seo.js';
 	import { CONTENT_BLOCK_VERSION, contentBlockTag } from '../contentBlock.js';
 
 	let { favicon }: SiteHeadProps = $props();
 
-	const { seo, slots, richtext } = getSiteData();
+	const { seo, slots, richtext, site } = getSiteData();
 	// JSON mit maskiertem `<`, `>` und `&`: kein Wert kann das Element verlassen.
 	const block = contentBlockTag({ v: CONTENT_BLOCK_VERSION, slots, richtext });
 	const crm = seo.favicon ? faviconLinks(seo.favicon) : null;
 	const hasManifest = seo.favicon?.icons.some((i) => i.size >= 192) ?? false;
+
+	// Fehlerseiten (404) haben keine Hauptadresse.
+	const canonical = $derived(page.error ? null : pageUrl(site.url, page.url.pathname));
 
 	onMount(() => consent.init());
 
@@ -71,6 +77,9 @@ Einstieg und Kampagne. Die Besuchs-ID geht nur mit Einwilligung „Marketing“ 
 	{@html block}
 	{#if seo.noindex}
 		<meta name="robots" content="noindex" />
+	{/if}
+	{#if canonical}
+		<link rel="canonical" href={canonical} />
 	{/if}
 	{#if crm}
 		{#if crm.icon}

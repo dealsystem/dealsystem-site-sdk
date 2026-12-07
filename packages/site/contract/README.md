@@ -11,8 +11,8 @@ Gegen diese Dateien ist der Client des Pakets getestet (`tests/contract.test.ts`
 | `slot-order.v1.json`         | **SDK**, erzeugt mit `UPDATE_CONTRACT=1 npx vitest run tests/slotOrderContract.test.ts`                                                                 | `position` und `route` der Content-Slots im Manifest: Regeln und ein Beispielprojekt mit den gemeldeten Slots                                                                                                                                            |
 | `visit-consent.v1.json`      | **SDK**, Quellen `src/lib/consent/`, `src/lib/client/attribution.ts`; erzeugt mit `UPDATE_CONTRACT=1 npx vitest run tests/visitConsentContract.test.ts` | Wiedererkennung von Besuchen: Banner immer (außer eigenes Banner), Regeln, Texte in Sie und Du, Besuchs-ID, `setConsent()`, Widerruf, Baustein für die Datenschutzerklärung (`privacyBlock`, zeigt nur der Core). Der Core hält eine byte-gleiche Kopie. |
 
-`funnel-code-config.md` hält fest, was das SDK für Paket C2 im Manifest meldet (`hidden`, `crm`); der Core
-setzt es noch um.
+`funnel-code-config.md` hält fest, was das SDK im Manifest (Fassung 2) je Formular meldet (`hidden`, `crm`,
+`leadmagnet`); der Core setzt es um.
 
 Neue oder geänderte Vorlage im SDK: Datei neu erzeugen und dem Core melden (`SELF_SITE_EXTERNAL_PRESETS`); bis
 dahin zählt sie dort als eigener Code (Plan-Schalter `website_custom_code`).

@@ -6,6 +6,18 @@ import type { ContentSlotLinkValue, MediaRef, SlotOverride } from './types.js';
 
 type Overrides = Record<string, SlotOverride>;
 
+/**
+ * Frühere Schlüssel eines Slots: `renamedFrom` (ab SDK 1.0) und das veraltete `aliases`, zusammen und ohne doppelte.
+ * Dieselbe Liste meldet der Build im Manifest unter `aliases`.
+ */
+export function slotAliases(
+	renamedFrom: string | readonly string[] | undefined,
+	aliases: readonly string[] | undefined,
+): string[] {
+	const list = typeof renamedFrom === 'string' ? [renamedFrom] : [...(renamedFrom ?? [])];
+	return [...new Set([...list, ...(aliases ?? [])])];
+}
+
 function find(
 	overrides: Overrides,
 	key: string,

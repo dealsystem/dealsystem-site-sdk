@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { MediaImage, type CollectionEntry } from '@dealsystem/site';
+	import { preisText } from './preis';
 
 	interface Props {
 		angebot: CollectionEntry<'angebote'>;
@@ -10,6 +11,8 @@
 	}
 
 	let { angebot, ebene = 'h2' }: Props = $props();
+
+	const preis = $derived(preisText(angebot.data.preis));
 </script>
 
 <article class="karte">
@@ -23,8 +26,8 @@
 	{#if angebot.data.kurztext}
 		<p>{angebot.data.kurztext}</p>
 	{/if}
-	{#if angebot.data.preis}
-		<p><strong>{angebot.data.preis}</strong></p>
+	{#if preis}
+		<p><strong>{preis}</strong></p>
 	{/if}
 </article>
 

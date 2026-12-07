@@ -25,7 +25,7 @@ export interface StarterProject {
 export async function createStarter(): Promise<StarterProject> {
 	await mkdir(TMP, { recursive: true });
 	const parent = await mkdtemp(join(TMP, 'starter-'));
-	const { dir } = await scaffold(join(parent, 'meine-website'));
+	const { dir } = await scaffold(join(parent, 'meine-website'), { git: false });
 	return { dir, remove: () => rm(parent, { recursive: true, force: true }) };
 }
 
@@ -116,7 +116,7 @@ export const FILLED_SNAPSHOT = {
 						titel: 'Sanierter Altbau in der Südvorstadt',
 						kurztext: 'Drei Zimmer, Balkon, ruhige Lage.',
 						ort: 'Leipzig',
-						preis: '320.000 €',
+						preis: 320000,
 						beschreibung: '<p>Helle Wohnung mit <strong>Balkon</strong>.</p>',
 					},
 					media: {

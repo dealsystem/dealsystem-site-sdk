@@ -2,7 +2,7 @@
 
 Eigene Notizen des Kunden.
 
-<!-- dealsystem:begin 0.1.0 -->
+<!-- dealsystem:begin 1.0.0 -->
 
 Regeln für Agenten (aus dem SDK).
 <!-- dealsystem:end -->

@@ -161,6 +161,33 @@ describe('mergeSlots', () => {
 		);
 		expect(() => mergeSlots([slot(), slot({ default: 'B' })])).toThrow(/anderen Standardwert/);
 	});
+
+	// Wie bei Formularen und Sammlungen: Sonst wäre unklar, wohin der Text des Kunden wandert.
+	it('lehnt renamedFrom ab, das einen Schlüssel nennt, den ein anderer Slot noch nutzt', () => {
+		expect(() =>
+			mergeSlots([
+				slot({ key: 'start.alt' }),
+				slot({ key: 'start.neu', aliases: ['start.alt'], file: 'src/b.svelte', line: 4 }),
+			]),
+		).toThrow(
+			/src\/b\.svelte:4.*renamedFrom "start\.alt" ist ein Schlüssel, den src\/a\.svelte:1 noch nutzt/,
+		);
+	});
+
+	it('lehnt einen alten Schlüssel für zwei neue ab; derselbe Slot in zwei Dateien darf ihn wiederholen', () => {
+		expect(() =>
+			mergeSlots([
+				slot({ key: 'start.eins', aliases: ['start.alt'] }),
+				slot({ key: 'start.zwei', aliases: ['start.alt'], file: 'src/b.svelte', line: 7 }),
+			]),
+		).toThrow(/renamedFrom "start\.alt" steht schon bei "start\.eins"/);
+		expect(
+			mergeSlots([
+				slot({ key: 'start.eins', aliases: ['start.alt'] }),
+				slot({ key: 'start.eins', aliases: ['start.alt'], file: 'src/b.svelte' }),
+			]),
+		).toEqual([{ key: 'start.eins', type: 'text', default: 'A', aliases: ['start.alt'] }]);
+	});
 });
 
 describe('routeOfFile', () => {

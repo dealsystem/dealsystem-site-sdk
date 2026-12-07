@@ -1,0 +1,17 @@
+{
+	"rootFiles": [
+		"package.json",
+		"package-lock.json",
+		"svelte.config.js",
+		"svelte.config.ts",
+		"vite.config.js",
+		"vite.config.ts",
+		"dealsystem.config.ts",
+		"tsconfig.json",
+		"jsconfig.json",
+		"AGENTS.md",
+		"CLAUDE.md",
+		"README.md"
+	],
+	"dirs": ["src", "static"]
+}

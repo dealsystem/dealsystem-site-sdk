@@ -8,7 +8,7 @@ import type { CommandContext, CommandResult } from '../cli/context.js';
 import { lookupWorkspaceQuietly, workspaceData, workspaceSentence } from '../cli/workspace.js';
 
 async function begin(ctx: CommandContext): Promise<PendingLogin> {
-	const auth = await startDeviceAuthorization(ctx.apiUrl, ctx.io.fetch);
+	const auth = await startDeviceAuthorization(ctx.apiUrl, ctx.fetch);
 	const pending: PendingLogin = {
 		apiUrl: ctx.apiUrl,
 		deviceCode: auth.deviceCode,
@@ -41,7 +41,7 @@ async function wait(ctx: CommandContext, pending: PendingLogin): Promise<Command
 		const result = await pollDeviceToken(
 			pending.apiUrl,
 			pending.deviceCode,
-			ctx.io.fetch,
+			ctx.fetch,
 			ctx.io.now().getTime(),
 		);
 		if (result.kind === 'pending') continue;
@@ -132,7 +132,7 @@ export async function logoutCommand(ctx: CommandContext): Promise<CommandResult>
 	if (account?.refreshToken) {
 		// Best effort: Refresh-Token beim Core widerrufen. Lokal wird in jedem Fall gelöscht.
 		try {
-			await ctx.io.fetch(`${ctx.apiUrl}/oauth/revoke`, {
+			await ctx.fetch(`${ctx.apiUrl}/oauth/revoke`, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 				body: new URLSearchParams({

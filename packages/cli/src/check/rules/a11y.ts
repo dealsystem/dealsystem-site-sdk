@@ -401,10 +401,8 @@ const a11y008 = outputRule('A11Y-008', (ctx) => {
 	const out: RawFinding[] = [];
 	const titles = new Map<string, string[]>();
 	for (const page of ctx.contentPages()) {
-		const doc = ctx.html(page);
 		const route = routeOfPage(page);
-		const titleEl = doc.elements.find((e) => e.tag === 'title' && !ancestors(e).some((a) => a.tag === 'svg'));
-		const title = titleEl ? textContent(titleEl).replace(/\s+/g, ' ').trim() : '';
+		const { title, description } = ctx.pageMeta(page);
 		if (!title) {
 			out.push({
 				file: page,
@@ -414,10 +412,7 @@ const a11y008 = outputRule('A11Y-008', (ctx) => {
 		} else {
 			titles.set(title, [...(titles.get(title) ?? []), route]);
 		}
-		const desc = doc.elements.find(
-			(e) => e.tag === 'meta' && (e.attrs.name ?? '').toLowerCase() === 'description',
-		);
-		if (!(desc?.attrs.content ?? '').trim()) {
+		if (!description) {
 			out.push({
 				file: page,
 				message: `Die Seite \`${route}\` hat keine Beschreibung (\`meta description\`).`,

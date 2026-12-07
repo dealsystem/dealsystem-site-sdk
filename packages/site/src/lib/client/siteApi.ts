@@ -291,7 +291,7 @@ export interface CollectionPage {
 }
 
 export interface SiteApiOptions {
-	/** Basis-URL des Core, z. B. `https://app.dealsystem.io`. Leer = gleiche Adresse (Entwicklung). */
+	/** Basis der Site-API: Adresse des Core (`https://app.dealsystem.io`) oder Pfad derselben Seite (`/_ds/api`). Leer = gleiche Adresse (Entwicklung). */
 	baseUrl: string;
 	siteKey: string;
 	fetch?: typeof fetch;

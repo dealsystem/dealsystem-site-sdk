@@ -102,7 +102,9 @@ Dann zeigt das CRM es als Vorschau; bei `?enhanced` oder einer Variablen nicht.
 					group?: string;
 					/** Hinweis für den Kunden im CRM. */
 					help?: string;
-					/** Frühere Schlüssel dieses Bildes. */
+					/** Früherer Schlüssel (oder Liste), wenn du `key` umbenennst: Das Bild aus dem CRM wandert mit. */
+					renamedFrom?: string | readonly string[];
+					/** @deprecated Heißt jetzt `renamedFrom`. Frühere Schlüssel, wirkt wie `renamedFrom`. */
 					aliases?: readonly string[];
 					src?: undefined;
 					media?: undefined;
@@ -122,7 +124,7 @@ Dann zeigt das CRM es als Vorschau; bei `?enhanced` oder einer Variablen nicht.
 <script lang="ts" generics="A extends string">
 	import { getSiteData } from '../internal/siteData.js';
 	import { usageError } from '../internal/usage.js';
-	import { resolveImageSlot } from '../slots.js';
+	import { resolveImageSlot, slotAliases } from '../slots.js';
 	import { resolveMediaImage as fromMedia, type ResolvedImage } from '../internal/mediaImage.js';
 
 	let props: MediaImageProps<A> = $props();
@@ -171,7 +173,11 @@ Dann zeigt das CRM es als Vorschau; bei `?enhanced` oder einer Variablen nicht.
 		}
 		if (props.key !== undefined) {
 			const alt = describingAlt(props.alt, props.decorative, `key="${props.key}"`);
-			const override = resolveImageSlot(getSiteData().slots, props.key, props.aliases);
+			const override = resolveImageSlot(
+				getSiteData().slots,
+				props.key,
+				slotAliases(props.renamedFrom, props.aliases),
+			);
 			if (override) return fromMedia(override, props.decorative ? '' : override.alt || alt);
 			return fromLocal(props.default, alt, props.width, props.height);
 		}

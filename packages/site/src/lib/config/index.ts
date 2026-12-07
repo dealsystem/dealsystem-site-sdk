@@ -2,7 +2,9 @@ import { CLICK_PARAMS, isSensitiveParamName } from '../client/attribution.js';
 import { FIELD_NAME_PATTERN, KEBAB_KEY_MAX_LENGTH, KEBAB_KEY_PATTERN } from '../keys.js';
 import { validateExternal } from '../external/resolve.js';
 import { LEADMAGNET_CRM_HINT, LEADMAGNET_LABEL_MAX } from '../leadmagnet.js';
-import type { CollectionFieldType, FieldType, SiteConfig, StandardFieldKey } from '../types.js';
+import { MAX_OPTIONS, OPTION_LABEL_MAX_LENGTH, OPTION_VALUE_PATTERN } from '../options.js';
+import { renamedFromList } from '../rename.js';
+import type { CollectionFieldType, FieldType, RenamedFrom, SiteConfig, StandardFieldKey } from '../types.js';
 
 export type {
 	CollectionDef,
@@ -16,6 +18,8 @@ export type {
 	ExternalHosts,
 	ExternalPreset,
 	ExternalPresetDef,
+	FieldOption,
+	FieldOptionObject,
 	FieldType,
 	FunnelDef,
 	FunnelCrmConfig,
@@ -23,6 +27,7 @@ export type {
 	ResolvedExternal,
 	FunnelFieldDef,
 	HiddenFieldSource,
+	RenamedFrom,
 	SiteConfig,
 	StandardFieldKey,
 } from '../types.js';
@@ -354,10 +359,10 @@ function validateBooking(booking: unknown): ConfigProblem[] {
 			continue;
 		}
 		for (const name of Object.keys(def)) {
-			if (name !== 'label' && name !== 'eventType') {
+			if (name !== 'label' && name !== 'eventType' && name !== 'renamedFrom') {
 				problems.push({
 					path: `${path}.${name}`,
-					message: `Unbekannte Angabe "${name}". Erlaubt: label, eventType.`,
+					message: `Unbekannte Angabe "${name}". Erlaubt: label, eventType, renamedFrom.`,
 				});
 			}
 		}
@@ -384,6 +389,17 @@ function validateBooking(booking: unknown): ConfigProblem[] {
 			});
 		}
 	}
+	checkRenames(
+		'Buchungs',
+		entries.map(([key, def]) => ({
+			key,
+			renamedFrom: isRecord(def) ? def.renamedFrom : undefined,
+			path: `booking.${key}`,
+		})),
+		(old) => KEBAB_KEY_PATTERN.test(old) && old.length <= BOOKING_KEY_MAX_LENGTH,
+		'Kleinbuchstaben, Ziffern und Bindestriche, höchstens 50 Zeichen',
+		problems,
+	);
 	return problems;
 }
 
@@ -406,6 +422,150 @@ function checkKey(kind: string, key: string, path: string, problems: ConfigProbl
 			message: `Der ${kind}-Schlüssel "${key}" ist ungültig. Erlaubt: Kleinbuchstaben, Ziffern und Bindestriche, z. B. "kontakt-anfrage".`,
 		});
 	}
+}
+
+/**
+ * Prüft `renamedFrom` einer Gruppe (Formulare, Felder eines Formulars, Sammlungen …): Format wie die Schlüssel selbst,
+ * kein Verweis auf sich selbst, kein Name, den es in der Gruppe noch gibt, und kein alter Name für zwei Einträge.
+ */
+function checkRenames(
+	kind: string,
+	items: readonly { key: string; renamedFrom: unknown; path: string }[],
+	valid: (old: string) => boolean,
+	rule: string,
+	problems: ConfigProblem[],
+): void {
+	const current = new Set(items.map((item) => item.key));
+	const claimed = new Map<string, string>();
+	for (const item of items) {
+		const value = item.renamedFrom;
+		if (value === undefined) continue;
+		const at = `${item.path}.renamedFrom`;
+		if (
+			typeof value !== 'string' &&
+			(!Array.isArray(value) || value.some((old) => typeof old !== 'string'))
+		) {
+			problems.push({
+				path: at,
+				message: `renamedFrom ist ein früherer ${kind}-Name oder eine Liste davon, z. B. renamedFrom: "alt" oder renamedFrom: ["alt", "aelter"].`,
+			});
+			continue;
+		}
+		for (const old of renamedFromList(value as RenamedFrom)) {
+			if (!valid(old)) {
+				problems.push({
+					path: at,
+					message: `renamedFrom "${old}" hat nicht das Format eines ${kind}-Namens. Erlaubt: ${rule}.`,
+				});
+			} else if (old === item.key) {
+				problems.push({ path: at, message: `renamedFrom "${old}" ist der eigene Name. Lass ihn weg.` });
+			} else if (current.has(old)) {
+				problems.push({
+					path: at,
+					message: `renamedFrom "${old}": Den ${kind}-Namen "${old}" gibt es noch. Umbenennen heißt: Der alte Name verschwindet aus dem Code.`,
+				});
+			} else if (claimed.has(old) && claimed.get(old) !== item.key) {
+				problems.push({
+					path: at,
+					message: `renamedFrom "${old}" steht schon bei "${claimed.get(old)}". Ein alter Name gehört zu genau einem neuen.`,
+				});
+			} else {
+				claimed.set(old, item.key);
+			}
+		}
+	}
+}
+
+/**
+ * Leerraum am Rand oder Steuerzeichen in einem Auswahltext. Der Core kürzt beides beim Lesen des Manifests weg: Eine
+ * Kurzform `'Wohnung '` wäre dort ein anderer Wert als im Formular, und jede Anfrage scheiterte an der Prüfung.
+ */
+function untidyOptionText(text: string): boolean {
+	// eslint-disable-next-line no-control-regex
+	return text !== text.trim() || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(text);
+}
+
+/** Prüft `options` eines Auswahlfeldes: Kurzform oder `{ value, label }`, Werte je Feld eindeutig. */
+function checkOptions(options: unknown, name: string, path: string, problems: ConfigProblem[]): void {
+	if (!Array.isArray(options) || options.length === 0) {
+		problems.push({
+			path,
+			message: `Das Feld "${name}" braucht Auswahlwerte: options: ["…", "…"] oder options: [{ value: "…", label: "…" }].`,
+		});
+		return;
+	}
+	if (options.length > MAX_OPTIONS) {
+		problems.push({
+			path,
+			message: `Höchstens ${MAX_OPTIONS} Auswahlwerte je Feld (jetzt ${options.length}).`,
+		});
+	}
+	const seen = new Set<string>();
+	options.forEach((option: unknown, index) => {
+		const at = `${path}[${index}]`;
+		let value: string;
+		if (typeof option === 'string') {
+			if (option.trim() === '' || option.length > OPTION_LABEL_MAX_LENGTH) {
+				problems.push({
+					path: at,
+					message: `Ein Auswahlwert ist ein Text mit 1 bis ${OPTION_LABEL_MAX_LENGTH} Zeichen.`,
+				});
+				return;
+			}
+			if (untidyOptionText(option)) {
+				problems.push({
+					path: at,
+					message: `Der Auswahlwert "${option}" hat Leerzeichen am Rand oder Steuerzeichen. Schreib ihn ohne: "${option.trim()}".`,
+				});
+				return;
+			}
+			value = option;
+		} else if (isRecord(option)) {
+			for (const key of Object.keys(option)) {
+				if (key !== 'value' && key !== 'label')
+					problems.push({
+						path: `${at}.${key}`,
+						message: `Unbekannte Angabe "${key}". Erlaubt: value, label.`,
+					});
+			}
+			if (typeof option.value !== 'string' || !OPTION_VALUE_PATTERN.test(option.value)) {
+				problems.push({
+					path: `${at}.value`,
+					message: `value "${String(option.value)}" ist ungültig. Erlaubt: Kleinbuchstaben, Ziffern, _ und -, höchstens 64 Zeichen, z. B. value: "verfuegbar". Die Beschriftung steht in label.`,
+				});
+				return;
+			}
+			if (
+				typeof option.label !== 'string' ||
+				option.label.trim() === '' ||
+				option.label.length > OPTION_LABEL_MAX_LENGTH
+			) {
+				problems.push({
+					path: `${at}.label`,
+					message: `label ist ein Text mit 1 bis ${OPTION_LABEL_MAX_LENGTH} Zeichen, z. B. label: "Verfügbar".`,
+				});
+			} else if (untidyOptionText(option.label)) {
+				problems.push({
+					path: `${at}.label`,
+					message: `label "${option.label}" hat Leerzeichen am Rand oder Steuerzeichen. Schreib ihn ohne: "${option.label.trim()}".`,
+				});
+			}
+			value = option.value;
+		} else {
+			problems.push({
+				path: at,
+				message: 'Ein Auswahlwert ist ein Text oder ein Objekt { value: "…", label: "…" }.',
+			});
+			return;
+		}
+		if (seen.has(value)) {
+			problems.push({
+				path: at,
+				message: `Der Auswahlwert "${value}" kommt im Feld "${name}" doppelt vor. Jeder Wert darf je Feld nur einmal stehen.`,
+			});
+		}
+		seen.add(value);
+	});
 }
 
 function checkFields(
@@ -445,16 +605,25 @@ function checkFields(
 			});
 			return;
 		}
-		if ((type === 'select' || type === 'multiselect') && (!Array.isArray(options) || options.length === 0)) {
-			problems.push({
-				path: `${at}.options`,
-				message: `Das Feld "${name}" braucht Auswahlwerte: options: ["…", "…"].`,
-			});
-		}
+		if (type === 'select' || type === 'multiselect') checkOptions(options, name, `${at}.options`, problems);
 		valid.push(field);
 	});
+	checkRenames(
+		'Feld',
+		fields.flatMap((field, index) =>
+			isRecord(field) && typeof field.name === 'string'
+				? [{ key: field.name, renamedFrom: field.renamedFrom, path: `${path}[${index}]` }]
+				: [],
+		),
+		(old) => FIELD_NAME_PATTERN.test(old),
+		'Buchstaben, Ziffern und _, beginnend mit einem Buchstaben, höchstens 64 Zeichen',
+		problems,
+	);
 	return valid;
 }
+
+const KEBAB_RULE = 'Kleinbuchstaben, Ziffern und Bindestriche, z. B. "kontakt-anfrage"';
+const isKebabKey = (old: string) => KEBAB_KEY_PATTERN.test(old) && old.length <= KEBAB_KEY_MAX_LENGTH;
 
 /**
  * Prüft eine Konfiguration und liefert alle Probleme als Liste.
@@ -522,6 +691,17 @@ export function validateSiteConfig(config: unknown): ConfigProblem[] {
 				});
 			}
 		}
+		checkRenames(
+			'Formular',
+			Object.entries(funnels).map(([key, funnel]) => ({
+				key,
+				renamedFrom: isRecord(funnel) ? funnel.renamedFrom : undefined,
+				path: `funnels.${key}`,
+			})),
+			isKebabKey,
+			KEBAB_RULE,
+			problems,
+		);
 	}
 
 	const collections = config.collections ?? {};
@@ -566,6 +746,17 @@ export function validateSiteConfig(config: unknown): ConfigProblem[] {
 				});
 			}
 		}
+		checkRenames(
+			'Sammlungs',
+			Object.entries(collections).map(([key, collection]) => ({
+				key,
+				renamedFrom: isRecord(collection) ? collection.renamedFrom : undefined,
+				path: `collections.${key}`,
+			})),
+			isKebabKey,
+			KEBAB_RULE,
+			problems,
+		);
 	}
 	problems.push(...validateExternal(config.external));
 	problems.push(...validateBooking(config.booking));
@@ -644,12 +835,42 @@ export function handleHttpError(details: {
 /** Adresse der Site-API, wenn der Build keine nennt. */
 export const DEFAULT_API_ORIGIN = 'https://app.dealsystem.io';
 
+/** Pfad auf derselben Seite, z. B. `/_ds/api`: beginnt mit genau einem `/`, ohne `..`, Abfrage und Anker. */
+const SAME_ORIGIN_API_PATH = /^\/(?!\/)[A-Za-z0-9._~\-/]*$/;
+
+/**
+ * Liest `PUBLIC_DEALSYSTEM_API`: entweder die Adresse der Site-API (`https://app.dealsystem.io`) oder ein Pfad auf
+ * derselben Seite (`/_ds/api`). An beides hängt das SDK `/api/site/v1/s/<Schlüssel>/…` an; bei einem Pfad geht die
+ * Anfrage an die eigene Seite, deren Server sie ohne das Präfix an den Core weiterreicht. Abschließende `/` fallen
+ * weg. Leer: `''` (der Dev-Server antwortet selbst). Anderes (kein http(s), `//host`, `..`) ergibt `null`.
+ * @internal Benutzt vom Vite-Plugin und von `siteApiOrigin()`.
+ */
+export function parseApiBase(value: string | undefined): string | null {
+	const text = value?.trim() ?? '';
+	if (text === '') return '';
+	if (text.startsWith('/')) {
+		return SAME_ORIGIN_API_PATH.test(text) && !text.split('/').includes('..')
+			? text.replace(/\/+$/, '')
+			: null;
+	}
+	try {
+		const url = new URL(text);
+		if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+		if (url.search || url.hash || url.username || url.password) return null;
+		return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
+	} catch {
+		return null;
+	}
+}
+
 /**
  * Für `connect-src` in der Content-Security-Policy von `svelte.config.js`:
  * die Adresse, unter der die Seite ihre Formulare an DealSystem schickt. Der
  * Server, der die Seite erzeugt, nennt sie in `PUBLIC_DEALSYSTEM_API`; ohne
  * Angabe gilt die Adresse von DealSystem. So passt die Seite auch dann, wenn
- * sie für eine Test-Umgebung erzeugt wird.
+ * sie für eine Test-Umgebung erzeugt wird. Ist `PUBLIC_DEALSYSTEM_API` ein Pfad
+ * derselben Seite (`/_ds/api`), ist das Ergebnis `self`: Die CSP erlaubt die
+ * eigene Seite ohnehin.
  *
  * @example
  * // svelte.config.js
@@ -659,15 +880,20 @@ export const DEFAULT_API_ORIGIN = 'https://app.dealsystem.io';
  * // 'connect-src': ['self', siteApiOrigin()],
  */
 export function siteApiOrigin(): string {
-	const value = process.env.PUBLIC_DEALSYSTEM_API?.trim();
-	if (!value) return DEFAULT_API_ORIGIN;
-	try {
-		const url = new URL(value);
-		return url.protocol === 'https:' || url.protocol === 'http:' ? url.origin : DEFAULT_API_ORIGIN;
-	} catch {
-		return DEFAULT_API_ORIGIN;
-	}
+	const base = parseApiBase(process.env.PUBLIC_DEALSYSTEM_API);
+	if (!base) return DEFAULT_API_ORIGIN;
+	return base.startsWith('/') ? 'self' : new URL(base).origin;
 }
+
+// Auswahlwerte und Umbenennen: dieselben Funktionen nutzen Formular, Manifest und `dealsystem check`.
+export {
+	MAX_OPTIONS,
+	normalizeOptions,
+	OPTION_LABEL_MAX_LENGTH,
+	OPTION_VALUE_PATTERN,
+	optionLabel,
+} from '../options.js';
+export { renamedFromList } from '../rename.js';
 
 // Fremde Dienste: dieselben Funktionen nutzen Vite-Plugin, `dealsystemCsp()` und `dealsystem check`.
 export {

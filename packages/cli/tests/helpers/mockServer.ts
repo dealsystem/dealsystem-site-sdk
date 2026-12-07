@@ -58,6 +58,14 @@ export interface MockState {
 	publishError: { status: number; code: string; message: string; [extra: string]: unknown } | null;
 	/** Wie der Core bei einer Version ohne Rechtstexte im Schnappschuss: 202, nichts live, Inhalts-Version `v-legal`. */
 	publishLegalRebuild: boolean;
+	/** Hinweise in der Antwort von publish/rollback und im Prüfergebnis fertiger Versionen (wie `MAN-001`). */
+	serverWarnings: {
+		rule: string;
+		file: string | null;
+		line: number | null;
+		message: string;
+		fix: string | null;
+	}[];
 	/** Endzustand des Neubaus und wie viele Abrufe er braucht. */
 	legalRebuildFinal: 'ready' | 'rejected' | 'failed';
 	legalRebuildPolls: number;
@@ -97,6 +105,12 @@ export interface MockState {
 	testRunRejection: { code: string; message: string; details?: unknown } | null;
 	/** Antwort von `…/dev/booking/{key}/qualify`. */
 	qualifyAnswer: unknown;
+	/** Wert von `X-Dealsystem-Notices` an jeder Antwort unter `/api/v1/` (roh, schon kodiert); `null` = kein Header. */
+	noticesHeader: string | null;
+	/** Jede Anfrage unter `/api/v1/` mit dieser Antwort beantworten (z. B. 426 `client_outdated`). */
+	forcedApiError: { status: number; body: unknown } | null;
+	/** `publicUrl` in `GET /websites/{id}` (Core ab SDK 1.0); `undefined` = Feld fehlt (älterer Core). */
+	publicUrl: string | null | undefined;
 }
 
 export interface MockSource {
@@ -182,6 +196,7 @@ export async function startMockServer(): Promise<MockServer> {
 		logExcerpt: 'vite build: Fehler',
 		publishError: null,
 		publishLegalRebuild: false,
+		serverWarnings: [],
 		legalRebuildFinal: 'ready',
 		legalRebuildPolls: 2,
 		refreshCount: 0,
@@ -204,6 +219,9 @@ export async function startMockServer(): Promise<MockServer> {
 		testMail: { sentTo: 'du@beispiel.de', via: 'mailbox' },
 		testRunRejection: null,
 		qualifyAnswer: { qualified: true },
+		noticesHeader: null,
+		forcedApiError: null,
+		publicUrl: undefined,
 	};
 	let deviceIssued = false;
 
@@ -220,7 +238,11 @@ export async function startMockServer(): Promise<MockServer> {
 				body,
 			});
 			const reply = (status: number, payload: unknown): void => {
-				res.writeHead(status, { 'Content-Type': 'application/json' });
+				const notices =
+					url.pathname.startsWith('/api/v1/') && state.noticesHeader !== null
+						? { 'X-Dealsystem-Notices': state.noticesHeader }
+						: {};
+				res.writeHead(status, { 'Content-Type': 'application/json', ...notices });
 				res.end(JSON.stringify(payload));
 			};
 			const form = (): URLSearchParams => new URLSearchParams(body.toString('utf8'));
@@ -329,6 +351,7 @@ export async function startMockServer(): Promise<MockServer> {
 
 			// ---------------------------------------------------------------- API v1
 			if (!url.pathname.startsWith('/api/v1/')) return error(404, 'not_found', 'Nicht gefunden');
+			if (state.forcedApiError) return reply(state.forcedApiError.status, state.forcedApiError.body);
 			const auth = req.headers.authorization ?? '';
 			if (!auth.startsWith('Bearer ') || !state.validTokens.has(auth.slice(7)))
 				return error(401, 'invalid_token', 'Token ungültig');
@@ -371,6 +394,7 @@ export async function startMockServer(): Promise<MockServer> {
 						domains: [{ host: 'kunde.de', kind: 'primary', activatedAt: null }],
 						liveVersion: live && summary(live),
 						...(state.legalMissing ? { legalProfileMissing: state.legalMissing } : {}),
+						...(state.publicUrl !== undefined ? { publicUrl: state.publicUrl } : {}),
 					},
 				});
 			}
@@ -470,7 +494,12 @@ export async function startMockServer(): Promise<MockServer> {
 						version.previewUrl = `https://muster--${version.id}tok.sites.example`;
 					if (version.status === 'rejected') version.checkResult = state.rejectedCheck;
 					if (version.status === 'ready')
-						version.checkResult = { passed: true, ruleSetVersion: '1', errors: [], warnings: [] };
+						version.checkResult = {
+							passed: true,
+							ruleSetVersion: '1',
+							errors: [],
+							warnings: state.serverWarnings,
+						};
 					if (version.status === 'ready' && version.releaseOnReady) site.liveVersionId = version.id;
 				}
 				return reply(200, { data: full(version) });
@@ -556,6 +585,7 @@ export async function startMockServer(): Promise<MockServer> {
 						release: unchanged
 							? null
 							: { versionId: target.id, kind: rest[0], createdAt: '2026-11-17T10:00:00Z' },
+						warnings: state.serverWarnings,
 					},
 				});
 			}

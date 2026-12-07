@@ -7,7 +7,7 @@ SvelteKit-Website mit ihrem eigenen KI-Agenten, DealSystem übernimmt Build, Hos
 | ------------------------ | ----------------- | ------------------------------------------------------------------------- |
 | `@dealsystem/site`       | `packages/site`   | Svelte-5-Komponenten, Lade-Helfer, Vite-Plugin, Konfiguration             |
 | `dealsystem`             | `packages/cli`    | CLI (`npx dealsystem …`) und Regelkatalog für `dealsystem check`          |
-| `create-dealsystem-site` | `packages/create` | Starter (`npm create dealsystem-site`) mit AGENTS.md und Skills           |
+| `create-dealsystem-site` | `packages/create` | Starter (`npm create dealsystem-site@latest`) mit AGENTS.md und Skills    |
 | —                        | `evals`           | Aufträge in Laien-Sprache, an denen Starter und Anleitung gemessen werden |
 
 Grundsätze:

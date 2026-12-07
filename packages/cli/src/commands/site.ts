@@ -2,7 +2,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { ApiError, CliError, EXIT } from '../api/errors.js';
-import { legalStatus, legalStatusLine } from '../api/legal.js';
+import { legalStatus, legalStatusLine, siteState } from '../api/legal.js';
 import type { VersionSummary, Website, WebsiteDetails } from '../api/types.js';
 import type { CommandContext, CommandResult } from '../cli/context.js';
 import {
@@ -170,10 +170,11 @@ export async function statusCommand(ctx: CommandContext): Promise<CommandResult>
 	}
 	const live = site.liveVersion;
 	const legal = legalStatus(site);
+	const state = siteState(site);
 	const lines = [
 		...head,
 		`Seite: ${site.name} (${site.slug}), ID ${site.id} aus ${origin}, Zustand ${site.status}`,
-		`Adresse: ${site.primaryHost ?? site.defaultHost ?? '–'}`,
+		`Adresse: ${state.publicUrl ?? '–'}`,
 		`Live: ${live ? `Version ${live.number}` : 'noch nichts live'}`,
 		legalStatusLine(legal),
 		'Letzte Versionen:',
@@ -185,5 +186,11 @@ export async function statusCommand(ctx: CommandContext): Promise<CommandResult>
 			? site.domains.map((d) => `  ${d.host} (${d.kind}${d.active ? ', aktiv' : ', noch nicht aktiv'})`)
 			: ['  keine']),
 	];
-	return { exitCode: EXIT.ok, data: { ...base, site, versions, legal }, text: lines.join('\n') };
+	// `site`: Angaben der Seite plus Stand (`SiteState`, gleiche Felder wie bei `deploy`). Gemeinsam sind nur
+	// `status` (derselbe Wert) und `publicUrl` (bei älterem Core sonst `null`); `site.liveVersion` bleibt das Objekt.
+	return {
+		exitCode: EXIT.ok,
+		data: { ...base, site: { ...site, ...state }, versions, legal },
+		text: lines.join('\n'),
+	};
 }

@@ -4,6 +4,7 @@
 import { BROWSER } from 'esm-env';
 import { getSiteData } from '../internal/siteData.js';
 import { CONTENT_FILE_ENV, LOCAL_CONTENT_FILE, LOCAL_MANIFEST_FILE, MANIFEST_FILE_ENV } from '../paths.js';
+import { collectionEntriesOf } from '../rename.js';
 import { emptySnapshot, normalizeSnapshot } from '../snapshot.js';
 import type {
 	CollectionEntry,
@@ -81,6 +82,11 @@ function toEntry<K extends string>(raw: RawCollectionEntry): CollectionEntry<K> 
 	return raw as unknown as CollectionEntry<K>;
 }
 
+/** Einträge einer Sammlung; frühere Schlüssel und Feldnamen (`renamedFrom`) sind aufgelöst. */
+function entriesOf(snapshot: ContentSnapshot, key: string): RawCollectionEntry[] {
+	return collectionEntriesOf(snapshot.collections, key, getSiteData().collections[key]);
+}
+
 function assertKnown(key: string): void {
 	const collection = getSiteData().collections[key];
 	if (!collection) {
@@ -124,7 +130,7 @@ export async function getCollection<K extends CollectionKey>(
 	assertBuildTime('getCollection');
 	assertKnown(key);
 	const snapshot = await readSnapshot();
-	const entries = [...(snapshot.collections[key]?.entries ?? [])];
+	const entries = [...entriesOf(snapshot, key)];
 	entries.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 	if (query.sort === 'oldest') entries.reverse();
 	const offset = Math.max(0, query.offset ?? 0);
@@ -157,7 +163,7 @@ export async function getEntry<K extends CollectionKey>(
 	assertBuildTime('getEntry');
 	assertKnown(key);
 	const snapshot = await readSnapshot();
-	const raw = snapshot.collections[key]?.entries.find((entry) => entry.slug === slug);
+	const raw = entriesOf(snapshot, key).find((entry) => entry.slug === slug);
 	return raw ? toEntry<K>(raw) : null;
 }
 
@@ -174,7 +180,7 @@ export function collectionEntries<K extends CollectionKey>(key: K): () => Promis
 		assertBuildTime('collectionEntries');
 		assertKnown(key);
 		const snapshot = await readSnapshot();
-		return (snapshot.collections[key]?.entries ?? []).map((entry) => ({ slug: entry.slug }));
+		return entriesOf(snapshot, key).map((entry) => ({ slug: entry.slug }));
 	};
 }
 
@@ -256,7 +262,7 @@ export async function sitemap(): Promise<Response> {
 		// Detailseiten: die Route einer Sammlung mit jedem veröffentlichten Slug.
 		for (const [key, collection] of Object.entries(site.collections)) {
 			if (collection.route.replace(/:slug/g, '[slug]') !== route) continue;
-			for (const entry of snapshot.collections[key]?.entries ?? []) {
+			for (const entry of entriesOf(snapshot, key)) {
 				paths.add(collection.route.replace(/:slug/g, encodeURIComponent(entry.slug)));
 			}
 		}

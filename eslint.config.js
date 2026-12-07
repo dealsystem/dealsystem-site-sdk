@@ -38,7 +38,13 @@ export default ts.config(
 	{
 		// Die Bausteine des SDK sind eine Bibliothek: Ziele kommen als Eigenschaft oder aus dem CRM, `resolve()`
 		// gehört in die Seite, die sie benutzt. Seit SvelteKit im Paket liegt (für `$app/state`), greift die Regel.
-		files: ['packages/site/src/lib/**/*.svelte', 'packages/site/tests/**/*.svelte'],
+		// Der Beispiel-Funnel im Skill verlinkt `/datenschutz` genau wie `<LeadForm>` (fester Pfad, kein Basispfad).
+		files: [
+			'packages/site/src/lib/**/*.svelte',
+			'packages/site/tests/**/*.svelte',
+			'packages/create/template/.claude/skills/**/*.svelte',
+			'packages/site/agent-files/claude/skills/**/*.svelte',
+		],
 		rules: { 'svelte/no-navigation-without-resolve': 'off' },
 	},
 	{

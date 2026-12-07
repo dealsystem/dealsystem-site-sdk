@@ -28,6 +28,27 @@ export type HiddenFieldSource = { query: string } | { utm: UtmKey } | { value: s
 export type StandardFieldKey =
 	'firstName' | 'lastName' | 'email' | 'phone' | 'address1' | 'postalCode' | 'city';
 
+/**
+ * Ein Auswahlwert von `select` und `multiselect`. Kurzform `'Wohnung'`: Wert und Beschriftung sind gleich.
+ * Objektform `{ value: 'wohnung', label: 'Wohnung' }`: gespeichert und ausgewertet wird `value` (Kleinbuchstaben,
+ * Ziffern, `_` und `-`, höchstens 64 Zeichen), angezeigt `label` (1 bis 200 Zeichen). `label` lässt sich jederzeit
+ * ändern, `value` nicht: Gespeicherte Einträge und Anfragen tragen ihn. Wer von der Kurzform auf Objekte umstellt,
+ * nimmt den alten Text als `value`.
+ */
+export type FieldOption = string | { readonly value: string; readonly label: string };
+
+/** Ein Auswahlwert nach dem Vereinheitlichen: so steht er im Manifest. */
+export interface FieldOptionObject {
+	value: string;
+	label: string;
+}
+
+/**
+ * Frühere Schlüssel oder Feldnamen (`renamedFrom: 'kontakt'` oder `['kontakt', 'anfrage']`). Beim Umbenennen
+ * nimmt das CRM die Daten des alten Namens mit (Einstellungen, Einträge, Zuordnungen). Bleibt im Code stehen.
+ */
+export type RenamedFrom = string | readonly string[];
+
 /** Ein Feld eines Formulars in `dealsystem.config.ts`. */
 export interface FunnelFieldDef {
 	/** Technischer Name, z. B. `nachricht`. Nur Buchstaben, Ziffern, `_`. */
@@ -36,8 +57,10 @@ export interface FunnelFieldDef {
 	/** Sichtbare Beschriftung. Fehlt sie, wird der Name verwendet. */
 	label?: string;
 	required?: boolean;
-	/** Auswahlwerte für `select` und `multiselect`. */
-	options?: readonly string[];
+	/** Auswahlwerte für `select` und `multiselect`: `'Wohnung'` oder `{ value: 'wohnung', label: 'Wohnung' }`. */
+	options?: readonly FieldOption[];
+	/** Frühere Namen dieses Feldes. Die Zuordnung im CRM wandert mit. */
+	renamedFrom?: RenamedFrom;
 	/** Ordnet das Feld einem Kontaktfeld im CRM zu. */
 	standardField?: StandardFieldKey;
 	placeholder?: string;
@@ -99,6 +122,8 @@ export interface FunnelDef {
 	crm?: FunnelCrmConfig;
 	/** Datei, die das Formular verspricht. `<LeadForm>` kündigt sie nach dem Absenden an. */
 	leadmagnet?: FunnelLeadmagnetConfig;
+	/** Frühere Schlüssel dieses Formulars. Einstellungen und Zuordnungen im CRM wandern mit. */
+	renamedFrom?: RenamedFrom;
 }
 
 // --------------------------------------------------------------- Sammlungen
@@ -127,8 +152,11 @@ export interface CollectionFieldDef {
 	type: CollectionFieldType;
 	label?: string;
 	required?: boolean;
-	options?: readonly string[];
+	/** Auswahlwerte für `select` und `multiselect`: `'Verfügbar'` oder `{ value: 'verfuegbar', label: 'Verfügbar' }`. */
+	options?: readonly FieldOption[];
 	maxItems?: number;
+	/** Frühere Namen dieses Feldes. Die Werte der Einträge wandern mit. */
+	renamedFrom?: RenamedFrom;
 }
 
 /** Eine Sammlung in `dealsystem.config.ts`. */
@@ -143,6 +171,8 @@ export interface CollectionDef {
 	/** Feld, aus dem das CMS den Slug vorschlägt. Standard: das erste Textfeld. */
 	slugFrom?: string;
 	fields: readonly CollectionFieldDef[];
+	/** Frühere Schlüssel dieser Sammlung. Die Einträge im CRM wandern mit. */
+	renamedFrom?: RenamedFrom;
 }
 
 // ------------------------------------------------------- Fremde Dienste
@@ -216,6 +246,8 @@ export interface BookingDef {
 	 * aktive Terminart so heißt; sonst wählt der Kunde sie im CRM. Nie erfinden: nur einen Slug, den es gibt.
 	 */
 	eventType?: string;
+	/** Frühere Schlüssel dieser Buchung. Die Zuordnung im CRM wandert mit. */
+	renamedFrom?: RenamedFrom;
 }
 
 /** Inhalt von `dealsystem.config.ts`. */
@@ -306,16 +338,34 @@ type RegisteredFunnelFields<K extends string> = Registered extends {
 	? F[number]
 	: never;
 
+/**
+ * Wert eines Auswahlfeldes: die `value` der Optionen (Kurzform: der Text selbst). Lassen sich die Optionen nicht
+ * ablesen, `string`.
+ */
+type OptionValue<F> = F extends { options: readonly (infer O)[] }
+	? O extends string
+		? O
+		: O extends { value: infer V extends string }
+			? V
+			: never
+	: string;
+
 interface FunnelValueMap {
 	text: string;
 	email: string;
 	tel: string;
 	textarea: string;
-	select: string;
 	date: string;
-	multiselect: readonly string[];
 	checkbox: boolean;
 }
+
+type FunnelValue<F extends FunnelFieldDef> = F['type'] extends 'select'
+	? OptionValue<F>
+	: F['type'] extends 'multiselect'
+		? readonly OptionValue<F>[]
+		: F['type'] extends keyof FunnelValueMap
+			? FunnelValueMap[F['type']]
+			: never;
 
 /**
  * Werte für `createLeadClient(…).submit()`: je sichtbares Feld des Formulars sein Wert (versteckte Felder füllt
@@ -324,9 +374,7 @@ interface FunnelValueMap {
 export type LeadValues<K extends string = string> = [RegisteredFunnelFields<K>] extends [never]
 	? Record<string, string | boolean | readonly string[] | undefined>
 	: {
-			[
-				F in RegisteredFunnelFields<K> as F['type'] extends 'hidden' ? never : F['name']
-			]?: F['type'] extends keyof FunnelValueMap ? FunnelValueMap[F['type']] : never;
+			[F in RegisteredFunnelFields<K> as F['type'] extends 'hidden' ? never : F['name']]?: FunnelValue<F>;
 		};
 
 type RegisteredFields<K extends string> = Registered extends {
@@ -352,15 +400,20 @@ interface FieldValueMap {
 	url: string;
 	date: string;
 	checkbox: boolean;
-	select: string;
-	multiselect: string[];
 }
 
-type DataValue<F extends CollectionFieldDef> = F['type'] extends keyof FieldValueMap
-	? F extends { required: true }
-		? FieldValueMap[F['type']]
-		: FieldValueMap[F['type']] | null
-	: never;
+/** Auswahlfelder liefern `value` der Optionen, nie die Beschriftung (`optionLabel()` für die Anzeige). */
+type FieldValue<F extends CollectionFieldDef> = F['type'] extends 'select'
+	? OptionValue<F>
+	: F['type'] extends 'multiselect'
+		? OptionValue<F>[]
+		: F['type'] extends keyof FieldValueMap
+			? FieldValueMap[F['type']]
+			: never;
+
+type DataValue<F extends CollectionFieldDef> = F extends { required: true }
+	? FieldValue<F>
+	: FieldValue<F> | null;
 
 /** Werte eines Eintrags (alles außer Bildern und Dateien). */
 export type EntryData<K extends string = string> = [RegisteredFields<K>] extends [never]
@@ -443,7 +496,10 @@ export interface ContentSlotDef {
 	help?: string;
 	maxLength?: number;
 	required?: boolean;
-	/** Frühere Schlüssel dieses Slots. Der Text des Kunden wandert mit. */
+	/**
+	 * Frühere Schlüssel dieses Slots. Der Text des Kunden wandert mit. Im Manifest stehen hier `renamedFrom` und das
+	 * veraltete `aliases` der Komponente zusammen.
+	 */
 	aliases?: string[];
 	/**
 	 * Reihenfolge des ersten Vorkommens beim Rendern, ab 1, lückenlos und eindeutig: Routen wie `routes`, je Route
@@ -567,17 +623,45 @@ export interface RawCollectionEntry {
 	media: Record<string, MediaRef[]>;
 }
 
-/** Was der Build über die Seite meldet (`.dealsystem/manifest.json`). */
+/**
+ * `renamedFrom` im Manifest: immer eine Liste. Fehlt, wenn es keine früheren Namen gibt (der Core liest auch
+ * `string` und `[]`).
+ */
+interface ManifestRenamed {
+	renamedFrom?: string[];
+}
+
+/** Ein Formularfeld im Manifest: Optionen immer als `{ value, label }`. */
+export type ManifestFunnelField = Omit<FunnelFieldDef, 'options' | 'renamedFrom'> &
+	ManifestRenamed & { options?: FieldOptionObject[] };
+
+/** Ein Sammlungsfeld im Manifest: Optionen immer als `{ value, label }`. */
+export type ManifestCollectionField = Omit<CollectionFieldDef, 'options' | 'renamedFrom'> &
+	ManifestRenamed & { options?: FieldOptionObject[] };
+
+/** Eine Sammlung im Manifest. */
+export type ManifestCollection = Omit<CollectionDef, 'fields' | 'renamedFrom'> &
+	ManifestRenamed & { key: string; source: 'cms'; fields: ManifestCollectionField[] };
+
+/** Ein Formular im Manifest; `leadmagnet` ist immer gesetzt: `{ label }` (getrimmt) oder `null`. */
+export type ManifestFunnel = Omit<FunnelDef, 'leadmagnet' | 'fields' | 'renamedFrom'> &
+	ManifestRenamed & { key: string; fields: ManifestFunnelField[]; leadmagnet: FunnelLeadmagnetConfig | null };
+
+/** Eine Terminbuchung im Manifest. */
+export type ManifestBooking = Omit<BookingDef, 'renamedFrom'> & ManifestRenamed & { key: string };
+
+/** Was der Build über die Seite meldet (`.dealsystem/manifest.json`), Fassung 2 (ab SDK 1.0). */
 export interface SiteManifest {
-	manifestVersion: 1;
+	manifestVersion: 2;
 	sdkVersion: string;
+	/** Welche Fassungen dieses SDK lesen kann. `snapshot`: Fassungen des Inhalts-Schnappschusses (`snapshotVersion`). */
+	reads: { snapshot: number[] };
 	siteId: string;
 	/** Routen aus `src/routes`, in SvelteKit-Schreibweise (`/angebote/[slug]`). */
 	routes: string[];
 	slots: ContentSlotDef[];
-	collections: (CollectionDef & { key: string; source: 'cms' })[];
-	/** Formulare; `leadmagnet` ist bei jedem Formular gesetzt: `{ label }` (getrimmt) oder `null`. */
-	funnels: (Omit<FunnelDef, 'leadmagnet'> & { key: string; leadmagnet: FunnelLeadmagnetConfig | null })[];
+	collections: ManifestCollection[];
+	funnels: ManifestFunnel[];
 	/**
 	 * „Patchen statt Bauen“: Kann der Core neue Slot-Werte in die fertige Seite
 	 * schreiben? `delivery: 'dom'` heißt: Die Texte stehen im Inhaltsblock je
@@ -600,7 +684,7 @@ export interface SiteManifest {
 	/** Fremde Dienste mit aufgelöster Vorlage, nach `id` sortiert. Ältere SDKs senden das Feld nicht. */
 	external: ResolvedExternal[];
 	/** Terminbuchungen aus `booking` (Core: `self_site_bookings`). Ältere SDKs senden das Feld nicht. */
-	bookings: (BookingDef & { key: string })[];
+	bookings: ManifestBooking[];
 }
 
 // ------------------------------------------------------------------- Intern
@@ -616,7 +700,10 @@ export interface SiteData {
 	legal: ContactProfile;
 	tracking: TrackingConfig;
 	funnels: Record<string, FunnelDef & { active: boolean }>;
-	collections: Record<string, { route: string; fields: readonly CollectionFieldDef[] }>;
+	collections: Record<
+		string,
+		{ route: string; fields: readonly CollectionFieldDef[]; renamedFrom?: RenamedFrom }
+	>;
 	slots: Record<string, SlotOverride>;
 	/** Fertiges HTML je Richtext-Slot: Text aus dem CRM, sonst der Standardtext aus dem Code. */
 	richtext: Record<string, string>;

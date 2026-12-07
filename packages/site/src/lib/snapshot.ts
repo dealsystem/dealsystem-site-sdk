@@ -16,6 +16,12 @@ import type {
 
 const SLOT_TYPES: readonly ContentSlotType[] = ['text', 'textarea', 'richtext', 'link', 'image'];
 
+/**
+ * Fassungen des Inhalts-Schnappschusses (`snapshotVersion`), die dieses SDK lesen kann. Steht im Manifest unter
+ * `reads.snapshot`; danach wählt der Core, welche Fassung er für eine Code-Version erzeugt.
+ */
+export const SUPPORTED_SNAPSHOT_VERSIONS = [1] as const;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -169,10 +175,22 @@ export function emptySnapshot(): ContentSnapshot {
 
 /**
  * Liest einen Schnappschuss nachsichtig ein. Iteriert über die bekannten
- * Felder, nicht über die Eingabe.
+ * Felder, nicht über die Eingabe. Nur die Fassung ist streng: Eine unbekannte
+ * `snapshotVersion` hieße, Inhalte still falsch zu lesen; dann bricht der Build
+ * mit einem Hinweis zum Aktualisieren ab. Fehlt sie (alte lokale Kopien), gilt 1.
  */
 export function normalizeSnapshot(raw: unknown): ContentSnapshot {
 	const r = isRecord(raw) ? raw : {};
+	const version = r.snapshotVersion;
+	if (
+		version !== undefined &&
+		version !== null &&
+		!(SUPPORTED_SNAPSHOT_VERSIONS as readonly unknown[]).includes(version)
+	) {
+		throw new Error(
+			`[dealsystem] Dieser Stand des SDK kennt den Inhalts-Schnappschuss nicht (Fassung ${String(version).slice(0, 20)}). Aktualisiere: npx dealsystem@latest upgrade`,
+		);
+	}
 	const site = isRecord(r.site) ? r.site : {};
 	const tracking = isRecord(r.tracking) ? r.tracking : {};
 

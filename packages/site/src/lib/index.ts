@@ -13,6 +13,7 @@ export { default as Impressum, type ImpressumProps } from './components/Impressu
 export { default as Link, type LinkProps } from './components/Link.svelte';
 export { default as LeadForm, type LeadFormProps } from './components/LeadForm.svelte';
 export { default as LeadHoneypot, type LeadHoneypotProps } from './components/LeadHoneypot.svelte';
+export { default as PrivacyNote, type PrivacyNoteProps } from './components/PrivacyNote.svelte';
 export { default as MapEmbed, type MapEmbedProps } from './components/MapEmbed.svelte';
 export { default as MediaImage, type MediaImageProps } from './components/MediaImage.svelte';
 export { default as MediaVideo, type MediaVideoProps } from './components/MediaVideo.svelte';
@@ -33,6 +34,7 @@ export type { EmbedTexts, MapEmbedTexts, MediaVideoTexts } from './texts/embeds.
 export type { CollectionListTexts } from './texts/list.js';
 export type { ExternalScriptAttrs } from './client/externalScript.js';
 export { loadCollection, loadEntry, type LoadedCollection } from './client/collections.js';
+export { normalizeOptions, optionLabel } from './options.js';
 export { getCampaignParam } from './client/attribution.js';
 export {
 	createLeadClient,
@@ -88,10 +90,13 @@ export type {
 	EntryData,
 	EntryMedia,
 	ExternalKey,
+	FieldOption,
+	FieldOptionObject,
 	FunnelKey,
 	LeadValues,
 	MediaRef,
 	MediaVariant,
+	RenamedFrom,
 	SafeHtml,
 	SlotKey,
 } from './types.js';

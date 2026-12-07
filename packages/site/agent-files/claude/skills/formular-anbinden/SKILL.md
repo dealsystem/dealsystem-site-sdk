@@ -11,14 +11,18 @@ LeadForm).
 1. Formulare stehen in `dealsystem.config.ts` unter `funnels`. Ein neues Formular bekommt einen Schlüssel
    in Kleinbuchstaben mit Bindestrichen (`angebot-anfrage`), ein `label` und seine `fields`.
 2. Jedes Formular braucht ein Feld mit `standardField: 'email'` oder `standardField: 'phone'`, sonst
-   entsteht im CRM kein Kontakt. Namen immer getrennt als `firstName` und `lastName`.
+   entsteht im CRM kein Kontakt. Namen immer getrennt als `firstName` und `lastName`, eine Adresse getrennt
+   als `address1` (Straße und Hausnummer), `postalCode` und `city`, nie in einem Feld.
 3. Feldtypen: `text`, `email`, `tel`, `textarea`, `select`, `multiselect`, `checkbox`, `date`. `select`
-   und `multiselect` brauchen `options`. Jedes Feld bekommt ein verständliches `label`. Versteckte Felder
+   und `multiselect` brauchen `options`, am besten als `{ value: 'verkauf', label: 'Ich möchte verkaufen' }`:
+   gespeichert wird `value` (technisch, Kleinbuchstaben, Ziffern, `_`, `-`; nie mehr ändern), angezeigt
+   `label` (jederzeit änderbar). Jedes Feld bekommt ein verständliches `label`. Versteckte Felder
    (`type: 'hidden'`, z. B. `from: { query: 'partner' }` für `?partner=…`) füllt das SDK selbst; mit
    `crm` am Formular schlägst du vor, was im CRM passiert (`konfiguration.md`).
 4. Auf der Seite genügt eine Zeile:
    `<LeadForm funnel="angebot-anfrage" submitLabel="Anfrage senden" successMessage="Danke, wir melden uns." />`
-5. Kein eigenes `fetch`. Beschriftungen, Fehlermeldungen, Spam-Schutz und Versand bringt `<LeadForm>` mit.
+5. Kein eigenes `fetch`. Beschriftungen, Fehlermeldungen, Spam-Schutz, Versand und den Datenschutz-Hinweis
+   über dem Absenden bringt `<LeadForm>` mit; den Hinweis schreibst du nicht selbst, er lässt sich nicht abschalten.
    Eigene Oberfläche oder mehrere Schritte: `<form onsubmit={…}>` mit `createLeadClient()`, Skill
    `funnel-mehrstufig`.
 6. Prüfen: `npm run check` (ein Tippfehler im Schlüssel ist ein Fehler), `npm run build`,
@@ -36,6 +40,10 @@ LeadForm).
    der Download-Link.
 9. Nach dem Hochladen erscheint das Formular im CRM unter Eigene Website → Formulare. Dort legt der Kunde fest,
    was mit einer Anfrage geschieht (Liste, Deal, Benachrichtigung). Sag ihm das in einem Satz.
+10. **Umbenennen:** Ein Formular oder Feld, das schon live war, bekommt beim neuen Namen
+    `renamedFrom: 'alter-name'`. Sonst verliert das CRM Einstellungen und Zuordnungen (Warnung `MAN-001`).
+    `renamedFrom` bleibt im Code stehen; der alte Name ist so lange für Neues gesperrt. Eine Beschriftung
+    änderst du einfach im `label`.
 
 ## Mails an Besucher
 

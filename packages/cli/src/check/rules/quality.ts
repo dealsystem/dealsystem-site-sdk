@@ -421,9 +421,11 @@ const cnt003 = sourceRule('CNT-003', (ctx) => {
 
 // ------------------------------------------------------------------ CNT-004
 
-/** Tags, die `<Seo>` setzt. Stehen sie zusätzlich im Kopf der Seite, gibt es sie doppelt. */
+/** Tags, die `<Seo>` bzw. `<SiteHead>` setzen. Stehen sie zusätzlich im Kopf der Seite, gibt es sie doppelt. */
 function seoTag(name: string, attrs: Map<string, string | true | null>): string | null {
 	if (name === 'title') return '<title>';
+	if (name === 'link' && String(attrs.get('rel') ?? '').toLowerCase() === 'canonical')
+		return '<link rel="canonical">';
 	if (name !== 'meta') return null;
 	const meta = String(attrs.get('name') ?? attrs.get('property') ?? '').toLowerCase();
 	if (meta === 'description' || meta.startsWith('og:') || meta.startsWith('twitter:'))
@@ -443,11 +445,18 @@ const cnt004 = sourceRule('CNT-004', (ctx) => {
 			const tag = seoTag(el.name.toLowerCase(), attrs);
 			if (!tag) continue;
 			out.push(
-				ctx.at(
-					path,
-					el.start,
-					`\`${tag}\` steht fest in \`<svelte:head>\` von \`${path}\`. Was der Kunde unter Eigene Website → Einstellungen → Google und Teilen einträgt, wirkt hier nicht, und mit \`<Seo>\` stünde der Tag doppelt da.`,
-				),
+				tag === '<link rel="canonical">'
+					? ctx.at(
+							path,
+							el.start,
+							`\`${tag}\` steht fest in \`<svelte:head>\` von \`${path}\`. \`<${COMPONENT.siteHead}>\` setzt ihn schon auf jeder Seite (Hauptadresse der Website und Pfad); so gäbe es ihn doppelt.`,
+							`Entferne den Link; \`<${COMPONENT.siteHead}>\` im Layout setzt ihn.`,
+						)
+					: ctx.at(
+							path,
+							el.start,
+							`\`${tag}\` steht fest in \`<svelte:head>\` von \`${path}\`. Was der Kunde unter Eigene Website → Einstellungen → Google und Teilen einträgt, wirkt hier nicht, und mit \`<Seo>\` stünde der Tag doppelt da.`,
+						),
 			);
 		}
 	}
@@ -470,6 +479,15 @@ const cnt004 = sourceRule('CNT-004', (ctx) => {
 			message:
 				'Der Favicon-Link steht in `src/app.html`. Lädt der Kunde im CRM ein Favicon hoch, gäbe es zwei.',
 			fix: 'Entferne den Link aus `src/app.html` und gib das Favicon `<SiteHead favicon="/favicon.svg" />` mit.',
+		});
+	}
+	const canonical = appHtml ? /<link\b[^>]*\brel=["']?canonical\b/i.exec(appHtml) : null;
+	if (appHtml && canonical) {
+		out.push({
+			file: 'src/app.html',
+			line: appHtml.slice(0, canonical.index).split('\n').length,
+			message: `Ein canonical-Link steht in \`src/app.html\`. \`<${COMPONENT.siteHead}>\` setzt ihn schon je Seite; so gäbe es zwei, einer davon falsch.`,
+			fix: `Entferne den Link aus \`src/app.html\`; \`<${COMPONENT.siteHead}>\` im Layout setzt ihn.`,
 		});
 	}
 	return out;
@@ -557,7 +575,85 @@ const qua011 = sourceRule('QUA-011', (ctx) => {
 	return out;
 });
 
+// ------------------------------------------------------------------ QUA-012
+
+/**
+ * Wörter, die nach einer Zahl klingen. Ein Wortteil trifft, wenn er genau so heißt (`preis`, „Anzahl Zimmer“) oder
+ * mit einem Wort aus `NUMBER_HEADS` endet (deutsches Kompositum: „Kaufpreis“, „Wohnfläche“, „Kaltmiete“,
+ * „Zimmeranzahl“). Am Anfang zählt es nicht: „Preisinfo“ ist ein Text, „Badezimmer“ eine Beschreibung.
+ */
+const NUMBER_WORDS: ReadonlySet<string> = new Set([
+	'preis',
+	'kaufpreis',
+	'miete',
+	'zimmer',
+	'flaeche',
+	'wohnflaeche',
+	'grundstueck',
+	'baujahr',
+	'etage',
+	'anzahl',
+	'qm',
+	'm2',
+]);
+const NUMBER_HEADS: readonly string[] = ['preis', 'miete', 'flaeche', 'anzahl', 'baujahr'];
+/** Ein Wortteil wie „Hinweis“ oder „Text“ zeigt: Hier steht bewusst Text („Preis-Hinweis“, „Preis auf Anfrage“). */
+const TEXT_WORDS: ReadonlySet<string> = new Set([
+	'text',
+	'freitext',
+	'info',
+	'infos',
+	'hinweis',
+	'hinweise',
+	'beschreibung',
+	'notiz',
+	'bemerkung',
+	'anmerkung',
+	'kommentar',
+	'details',
+	'zusatz',
+	'anfrage',
+]);
+
+/** Wortteile in Kleinbuchstaben, Umlaute ausgeschrieben: `kaufPreis` → `kauf`, `preis`; „Wohnfläche (m²)“ → `wohnflaeche`, `m`. */
+function wordParts(text: string): string[] {
+	return text
+		.replace(/([a-zäöüß])([A-ZÄÖÜ])/g, '$1 $2')
+		.toLowerCase()
+		.replace(/[äöüß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[c] ?? c)
+		.split(/[^a-z0-9]+/)
+		.filter(Boolean);
+}
+
+function soundsLikeNumber(name: string, label: string | null): boolean {
+	const parts = [...wordParts(name), ...wordParts(label ?? '')];
+	if (parts.some((p) => TEXT_WORDS.has(p))) return false;
+	return parts.some(
+		(p) => NUMBER_WORDS.has(p) || NUMBER_HEADS.some((head) => p.length > head.length && p.endsWith(head)),
+	);
+}
+
+const qua012 = sourceRule('QUA-012', (ctx) => {
+	const config = ctx.siteConfig();
+	const mod = ctx.module(SITE_CONFIG_FILE);
+	const out: RawFinding[] = [];
+	for (const collection of config.data?.collections ?? []) {
+		(collection.fields ?? []).forEach((field, i) => {
+			if (field.type !== 'text' || !soundsLikeNumber(field.name, field.label)) return;
+			const label = field.label || field.name;
+			out.push({
+				file: SITE_CONFIG_FILE,
+				line: mod ? findPathLine(mod, `collections.${collection.key}.fields[${i}]`) : null,
+				message: `Das Feld "${label}" der Sammlung "${collection.key}" hat den Typ \`text\`, klingt aber nach einer Zahl.`,
+				fix: `Nutze \`type: 'number'\`, sonst lässt sich nicht nach ${label} sortieren oder filtern. Einheit und Tausenderpunkte gehören in die Ausgabe, nicht in den Wert.`,
+			});
+		});
+	}
+	return out;
+});
+
 export const qualitySourceRules: SourceRule[] = [
+	qua012,
 	qua011,
 	qua010,
 	qua008,

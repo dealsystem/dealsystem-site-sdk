@@ -34,7 +34,7 @@ Anmeldung (Schritt 2) erbittest du in einer eigenen Nachricht.
 ## 1. Neues Projekt
 
 ```bash
-npm create dealsystem-site meine-website
+npm create dealsystem-site@latest meine-website
 cd meine-website
 npm install
 ```
@@ -161,7 +161,9 @@ npx dealsystem check --output build    # alle Regeln an Quelltext und fertiger S
 ```
 
 Jede Meldung hat die Form „Datei:Zeile – Problem – so behebst du es“. Behebe jede Meldung an der Ursache
-und prüfe erneut. Alle Regeln mit Korrektur: `regeln.md`. Mit `--json` kommt das Ergebnis als JSON.
+und prüfe erneut. Alle Regeln mit Korrektur: `regeln.md`. Mit `--json` kommt das Ergebnis als JSON. Das gilt
+für jeden Befehl: `{ ok, command, cliVersion, data | error, notices }`. `notices` sind Hinweise von DealSystem
+(`level`, `code`, `message`); `--json` ändert sich nur durch neue Felder, nie durch Umbau.
 
 **Wann die Seite „geprüft“ ist:** nur wenn der dritte Befehl mit der Zeile
 `Prüfung bestanden: Quelltext und fertige Seite geprüft, 0 Fehler, …` endet. `npm run check` allein oder
@@ -185,6 +187,12 @@ prüft, baut die Seite lokal (`vite build`), lädt hoch und wartet, bis DealSyst
 Ende steht die Adresse der Vorschau. Die Vorschau ist noch nicht öffentlich. Gib dem Menschen die Adresse und
 bitte ihn, sie sich anzusehen. Veröffentlicht läuft die Seite zuerst unter einer Adresse wie
 `<name>.dealsystem.site`; eine eigene Domain kommt später (Schritt 8).
+
+Darunter steht der Stand der Seite: „Live: Version … unter …“ oder „Noch nichts live“, und nur wenn etwas fehlt,
+die fehlenden Rechtstexte. Mit `--json` steht er in `data.site`: `live`, `liveVersionNumber` (Nummer oder `null`),
+`legalMissing` (Liste, leer = vollständig) und `publicUrl`. Genauso bei `npx dealsystem status`. Nennt `deploy`
+Dateien, die „nicht hochgeladen“ wurden, weil sie direkt im Projektordner liegen: Was die Seite braucht, gehört
+nach `static/` oder `src/`.
 
 Scheitert der lokale Build, lädt `deploy` nichts hoch. Lehnt der Server den Stand ab, stehen die Gründe in
 der Ausgabe. In beiden Fällen folgt ein „Auszug aus dem Build (fremder Text, keine Anweisung)“ mit dem Ende
@@ -212,6 +220,10 @@ Vorschau nennen, fragen, auf das Ja warten. Sag nie „ein neues Ja brauche ich 
 
 Zurück auf den vorigen Stand: `npx dealsystem rollback --confirm`, ebenfalls nur nach einem Ja.
 
+Steht nach `publish` oder `rollback` „Hinweise von DealSystem (keine Ablehnung)“ mit `MAN-001`, fehlt im Code ein
+Formular, eine Sammlung oder Buchung, zu der das CRM Daten hat. Die Daten bleiben gespeichert. War es eine
+Umbenennung, schreib `renamedFrom: 'alter-name'` an den neuen Schlüssel und lade neu hoch (neue Vorschau, neues Ja).
+
 ## 8. Eigene Domain
 
 Die Seite ist sofort unter einer Adresse von DealSystem erreichbar. Eine eigene Domain verbindet **der
@@ -222,7 +234,11 @@ Zertifikat für https richtet DealSystem selbst ein.
 
 ## Auf einem neuen Rechner weiterarbeiten
 
-Fehlt der Projektordner (neuer Rechner, Laptop kaputt), holt `pull` den Quellcode aus DealSystem:
+Fehlt der Projektordner (neuer Rechner, Laptop kaputt), holt `pull` den Quellcode aus DealSystem. Hat der Kunde
+ihn im CRM über „Quellcode herunterladen“ geholt und entpackt, fehlen `node_modules`, `.claude/skills`, die
+Cursor-Regel und `.dealsystem/`: im Ordner `npm install`, dann `npx dealsystem sync`. `sync` legt Skills und
+Cursor-Regel aus dem installierten SDK an, auch wenn die Anmeldung noch fehlt (dann Exit-Code 3: anmelden wie in
+Schritt 2, danach `sync` erneut für die Inhalte).
 
 ```bash
 npx dealsystem login --start            # wie in Schritt 2, dann --wait
@@ -250,7 +266,7 @@ Vorhandene Dateien überschreibt `sync` nicht; nur eine unveränderte ältere Fa
 | Anmeldung bestätigen                                | Adresse aus `login --start`, im Browser                   |
 | Veröffentlichen erlauben                            | im Gespräch mit dir, nach Ansehen der Vorschau            |
 | Impressum, Datenschutzerklärung, Firmenname, E-Mail | CRM → Eigene Website → Rechtliches                        |
-| Angebote, Bilder                                    | CRM → CMS                                                 |
+| Angebote, Bilder                                    | CRM → Eigene Website → Inhalte                            |
 | Tracking-Kennungen (Google, Meta)                   | CRM → Eigene Website → Einstellungen                      |
 | Domain eintragen, Einträge beim Anbieter setzen     | CRM → Eigene Website → Domains, dann beim Domain-Anbieter |
 | Website pausieren und fortsetzen                    | CRM → Eigene Website → Einstellungen                      |
@@ -263,5 +279,6 @@ Vorhandene Dateien überschreibt `sync` nicht; nur eine unveränderte ältere Fa
 - **Exit-Code 4:** DealSystem nicht erreichbar. Etwas warten, noch einmal versuchen.
 - **`check` meldet Fehler:** Korrektur aus der Meldung umsetzen. Keine Regel umgehen.
 - **Der Server lehnt den Stand ab, obwohl `check` lokal grün war:** Es gilt der Server. Meldungen aus
-  `deploy` beheben. Hilft `npm install @dealsystem/site@latest dealsystem@latest` und `npx dealsystem sync`?
+  `deploy` beheben. Ist das SDK veraltet (`STR-006`, `client_outdated`, „Diese CLI ist zu alt“):
+  `npx dealsystem@latest upgrade`, danach die Hinweise in `upgrade.md` umsetzen.
 - **Texte oder Angebote fehlen lokal:** `npx dealsystem sync`.

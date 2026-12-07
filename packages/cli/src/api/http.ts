@@ -1,6 +1,7 @@
 // Dünne HTTP-Schicht für `/api/v1/websites/…`. Normalisiert Antworten defensiv, damit kleine Abweichungen
 // im Core (zusätzliche Felder, fehlende optionale Felder) die CLI nicht brechen.
 
+import { cliVersion } from '../cli/version.js';
 import { ApiError, CliError, EXIT } from './errors.js';
 import type {
 	CheckFinding,
@@ -86,6 +87,23 @@ const FIXES: Record<string, string> = {
 	storage_unavailable: 'Bilder lassen sich gerade nicht speichern. Versuche es später erneut.',
 };
 
+/** Korrektur, wenn der Core die CLI ablehnt, weil sie zu alt ist (426 `client_outdated`). */
+export const CLIENT_OUTDATED_FIX = 'Aktualisiere: `npx dealsystem@latest upgrade`';
+
+/** Fehlerantwort „CLI zu alt“: erkannt am Code, nicht am Status (Vertrag Abschnitt 5). */
+function isClientOutdated(o: Json): boolean {
+	return str(o.error) === 'client_outdated' || str(o.code) === 'client_outdated';
+}
+
+function clientOutdated(status: number, o: Json): ApiError {
+	return new ApiError(
+		status,
+		'client_outdated',
+		`Diese CLI ist zu alt (Version ${cliVersion()}), DealSystem nimmt sie nicht mehr an.`,
+		str(o.fix) ?? CLIENT_OUTDATED_FIX,
+	);
+}
+
 function fixFor(status: number, code: string): string {
 	if (FIXES[code]) return FIXES[code];
 	if (status === 401) return FIXES.invalid_token!;
@@ -106,7 +124,21 @@ export function normalizeWebsite(raw: unknown): Website {
 		liveVersionId: str(o.liveVersionId),
 		defaultHost: str(o.defaultHost),
 		primaryHost: str(o.primaryHost),
+		publicUrl: httpsUrl(o.publicUrl),
 	};
+}
+
+/** Nur eine https-Adresse (http allein für localhost) wird als Adresse der Seite übernommen. */
+function httpsUrl(v: unknown): string | null {
+	const s = str(v);
+	if (!s || s.length > 2000) return null;
+	try {
+		const u = new URL(s);
+		const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+		return u.protocol === 'https:' || (u.protocol === 'http:' && loopback) ? s.replace(/\/+$/, '') : null;
+	} catch {
+		return null;
+	}
 }
 
 function normalizeFinding(raw: unknown): CheckFinding | null {
@@ -218,7 +250,10 @@ export class HttpDeployApi implements DeployApi {
 			const fresh = await this.tokens.refresh();
 			if (fresh) res = await send(fresh);
 		}
-		return { status: res.status, json: parseJson(await res.text()) };
+		const json = parseJson(await res.text());
+		// Gilt für jeden Endpunkt, auch die rohen (`dev`): eine zu alte CLI hilft nur ein Update.
+		if (res.status >= 400 && isClientOutdated(obj(json))) throw clientOutdated(res.status, obj(json));
+		return { status: res.status, json };
 	}
 
 	private async call(method: string, path: string, body?: unknown): Promise<unknown> {
@@ -231,8 +266,10 @@ export class HttpDeployApi implements DeployApi {
 		if (versionStatus) message += ` (Zustand der Version: ${versionStatus})`;
 		const fields = arr(o.fields).filter((f): f is string => typeof f === 'string');
 		if (fields.length) message += ` (fehlt: ${fields.join(', ')})`;
-		let fix = fixFor(status, code);
-		if (status === 403 && /\/(publish|rollback)$/.test(path) && !FIXES[code]) {
+		// Ein `fix` des Servers schlägt die eigene Tabelle: Er kennt den Fall genauer.
+		const serverFix = str(o.fix);
+		let fix = serverFix ?? fixFor(status, code);
+		if (!serverFix && status === 403 && /\/(publish|rollback)$/.test(path) && !FIXES[code]) {
 			fix =
 				'Live schalten und Rollback brauchen das Recht „Website veröffentlichen“. Bitte einen Admin des Workspaces darum.';
 		}
@@ -383,7 +420,7 @@ export class HttpDeployApi implements DeployApi {
 	}
 
 	/**
-	 * Antwort `{ site, release, legalRebuild }`. `release: null` heißt nur dann „war schon live“, wenn auch
+	 * Antwort `{ site, release, legalRebuild, warnings }`. `release: null` heißt nur dann „war schon live“, wenn auch
 	 * `legalRebuild` fehlt; sonst ist nichts live gegangen und eine Version mit den Rechtstexten wird gebaut.
 	 */
 	private release(raw: unknown, fallbackVersion: string): ReleaseResult {
@@ -394,14 +431,19 @@ export class HttpDeployApi implements DeployApi {
 		return {
 			liveVersionId: site.liveVersionId ?? fallbackVersion,
 			changed: o.release !== null,
+			warnings: arr(o.warnings)
+				.map(normalizeFinding)
+				.filter((f): f is CheckFinding => f !== null),
 			legalRebuild: rebuildId
 				? { versionId: rebuildId, number: num(rebuild!.number), message: str(rebuild!.message) }
 				: null,
-			url: site.primaryHost
-				? `https://${site.primaryHost}`
-				: site.defaultHost
-					? `https://${site.defaultHost}`
-					: null,
+			url:
+				site.publicUrl ??
+				(site.primaryHost
+					? `https://${site.primaryHost}`
+					: site.defaultHost
+						? `https://${site.defaultHost}`
+						: null),
 		};
 	}
 

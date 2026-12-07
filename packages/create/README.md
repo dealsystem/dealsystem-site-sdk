@@ -39,7 +39,9 @@ du schreibst sie nicht.
 | `src/app.css`                                                 | Farben, Schrift und Abstände als Variablen            |
 | `svelte.config.js`, `vite.config.ts`                          | fest vorgegeben; nicht ändern                         |
 
-Der Ordner muss leer sein. Vorhandene Dateien werden nie überschrieben.
+Der Ordner muss leer sein. Vorhandene Dateien werden nie überschrieben. Ist Git installiert, wird der Ordner
+ein Git-Repository mit einem ersten Commit; ohne Name und E-Mail in der Git-Konfiguration bleibt der Commit
+aus (der Starter nennt den Grund und ändert die Git-Konfiguration nicht).
 
 ## Lizenz
 

@@ -4,7 +4,7 @@
 </script>
 
 <svelte:head>
-	<link rel="canonical" href="https://kunde.de/kontakt" />
+	<link rel="alternate" type="application/rss+xml" href="/feed.xml" />
 </svelte:head>
 
 <Seo title="Kontakt – Kunde" description="Schreiben Sie uns." />
