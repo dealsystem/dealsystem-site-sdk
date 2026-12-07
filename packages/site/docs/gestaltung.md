@@ -73,7 +73,8 @@ Nie `<img>` schreiben, immer `<MediaImage>` (`A11Y-002`).
   Dateinamen. Reiner Schmuck: `alt="" decorative`.
 - `sizes` nennt die Anzeigebreite, z. B. `sizes="(min-width: 60rem) 33vw, 100vw"`. Das wichtigste Bild im
   sichtbaren Bereich bekommt `priority`.
-- Große Videos gehören ins CRM, nicht ins Projekt.
+- Videos gehören weder ins Projekt noch ins CRM (dort lässt sich keins hochladen): Der Kunde lädt sie bei
+  YouTube oder Vimeo hoch, du bindest den Link mit `<Embed>` ein (`extern.md`).
 - **Fotos, die der Kunde selbst tauschen will** (Porträt für „Über uns“, Team, Titelbild): als Bild-Slot
   einbauen, mit festem `key` und einem Bild aus dem Projekt als `default`:
   `<MediaImage key="team.inhaber.foto" default={portrait} width={1200} height={1500} alt="…" label="Foto des Inhabers" group="Über uns" />`.

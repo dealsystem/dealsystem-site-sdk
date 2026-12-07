@@ -32,6 +32,12 @@ const manyFields = (n: number): string =>
 			(_, i) => `\t\t\t\t{ name: 'f${i}', type: 'text' },`,
 		).join('\n')}\n\t\t\t],`,
 	);
+/** dealsystem.config.ts der Basis mit einem zusätzlichen Feld in der Sammlung `angebote`. */
+const withCollectionField = (field: string): string =>
+	baseText('dealsystem.config.ts').replace(
+		"{ name: 'bilder', type: 'gallery' },",
+		`{ name: 'bilder', type: 'gallery' },\n\t\t\t\t${field},`,
+	);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON-Fixtures frei verändern
 type Json = Record<string, any>;
 const lock = (): Json => JSON.parse(baseText('package-lock.json'));
@@ -1370,6 +1376,25 @@ const CASES: Record<string, RuleCase[]> = {
 			fail: [{ 'dealsystem.config.ts': manyFields(51) }],
 		},
 	],
+	'QUA-011': [
+		{
+			stage: S,
+			pass: [
+				{
+					'dealsystem.config.ts': withCollectionField(
+						"{ name: 'video', type: 'url', label: 'YouTube-Link' }",
+					),
+				},
+			],
+			fail: [
+				{
+					'dealsystem.config.ts': withCollectionField(
+						"{ name: 'rundgangVideo', type: 'file', label: 'Rundgang-Video' }",
+					),
+				},
+			],
+		},
+	],
 	'QUA-008': [
 		{
 			stage: S,
@@ -1612,6 +1637,85 @@ describe('CNT-004: Titel und Favicon aus dem CRM', () => {
 		]);
 		expect(found[0]!.message).toContain('Google und Teilen');
 		expect(found[0]!.fix).toContain('<Seo title="…" description="…" />');
+	});
+});
+
+describe('Videos: QUA-001 und A11Y-009 schicken zu YouTube oder Vimeo, nicht ins CRM', () => {
+	// Im CRM lässt sich kein Video hochladen (Core: Datei-Felder nur PDF). Der frühere Rat „lege Videos im CRM ab“
+	// führte einen Agenten im Dreh zu einem Feld „Rundgang-Video“, das der Kunde nie füllen konnte.
+	const expectVideoAdvice = (fix: string): void => {
+		expect(fix).toContain('YouTube oder Vimeo');
+		expect(fix).toContain('<Embed');
+		expect(fix).toContain('extern.md');
+		expect(fix).not.toMatch(/im CRM ab|ins CRM/);
+	};
+
+	it('QUA-001: zu große Datei', async () => {
+		const found = (
+			await findingsFor('output', { 'video/gross.mp4': Buffer.alloc(26 * 1024 * 1024).toString('latin1') })
+		).filter((f) => f.rule === 'QUA-001');
+		expect(found).toHaveLength(1);
+		expect(found[0]!.file).toBe('video/gross.mp4');
+		expectVideoAdvice(found[0]!.fix);
+	});
+
+	it('A11Y-009: <video> im Quelltext', async () => {
+		const found = (
+			await findingsFor('source', {
+				'src/routes/+page.svelte': homePage('<h1>Hallo</h1>\n<video src="/rundgang.mp4" controls></video>'),
+			})
+		).filter((f) => f.rule === 'A11Y-009');
+		expect(found).toHaveLength(1);
+		expectVideoAdvice(found[0]!.fix);
+	});
+
+	it('A11Y-009: Rahmen ohne title verweist auf <Embed>', async () => {
+		const found = (
+			await findingsFor('output', {
+				'angebote.html': page({ title: 'A', body: '<iframe src="https://example.com/x"></iframe>' }),
+			})
+		).filter((f) => f.rule === 'A11Y-009');
+		expect(found).toHaveLength(1);
+		expect(found[0]!.fix).toContain('<Embed');
+		expect(found[0]!.fix).not.toContain('MediaVideo');
+	});
+});
+
+describe('QUA-011: Videofeld in einer Sammlung', () => {
+	const qua011 = async (field: string): Promise<Finding[]> =>
+		(await findingsFor('source', { 'dealsystem.config.ts': withCollectionField(field) })).filter(
+			(f) => f.rule === 'QUA-011',
+		);
+
+	it('meldet ein Datei-Feld „Rundgang-Video“ als Warnung, mit Zeile und Rat zum url-Feld', async () => {
+		const found = await qua011("{ name: 'rundgangVideo', type: 'file', label: 'Rundgang-Video' }");
+		expect(found).toHaveLength(1);
+		expect(found[0]!.severity).toBe('warning');
+		expect(found[0]!.file).toBe('dealsystem.config.ts');
+		expect(found[0]!.line).toBe(16);
+		expect(found[0]!.message).toContain('"Rundgang-Video"');
+		expect(found[0]!.message).toContain('nur PDF');
+		expect(found[0]!.fix).toContain("type: 'url'");
+		expect(found[0]!.fix).toContain('<Embed>');
+	});
+
+	it.each([
+		["{ name: 'imagefilm', type: 'file' }", 'Name ohne Label'],
+		["{ name: 'clips', type: 'gallery', label: 'Videos' }", 'Galerie'],
+		["{ name: 'film', type: 'image', label: 'Imagefilm' }", 'Bildfeld'],
+	])('meldet %s (%s)', async (field) => {
+		expect(await qua011(field)).toHaveLength(1);
+	});
+
+	it.each([
+		["{ name: 'leistung', type: 'text', label: 'Videoproduktion' }", 'Text-Feld'],
+		["{ name: 'titelbild', type: 'image', label: 'Titelbild' }", 'Bild ohne Video'],
+		["{ name: 'video', type: 'url', label: 'YouTube-Link' }", 'url-Feld'],
+		["{ name: 'videoVorschau', type: 'image', label: 'Vorschaubild zum Video' }", 'Vorschaubild'],
+		["{ name: 'clipart', type: 'image', label: 'Clipart' }", 'Clipart'],
+		["{ name: 'profilmappe', type: 'file', label: 'Profilmappe (PDF)' }", 'Profilmappe'],
+	])('meldet %s nicht (%s)', async (field) => {
+		expect(await qua011(field)).toEqual([]);
 	});
 });
 

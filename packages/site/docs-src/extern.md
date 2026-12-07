@@ -43,6 +43,14 @@ export default defineSite({
 - Vor der Einwilligung steht dort ein Platzhalter mit „Video laden“ und dem Link zum Video. Ein Vorschaubild
   davor nur mit `poster="/bilder/vorschau.jpg"` aus `static/`, nie ein Bild von YouTube.
 - Mehrere Videos von YouTube nutzen denselben Eintrag: `<Embed id="video" src="…">` beliebig oft.
+- Hat der Kunde nur eine Videodatei: Er lädt sie bei YouTube (auch „nicht gelistet“) oder Vimeo hoch und
+  schickt dir den Link. Ins CRM lässt sich kein Video hochladen, und ins Projekt gehört keins (`<video>` meldet
+  `A11Y-009`, große Dateien `QUA-001`). Leg dafür kein Datei- oder Bildfeld in einer Sammlung an (`QUA-011`) und schreib nicht auf
+  die Seite, dass ein Video „im CRM folgt“.
+- Ein Video je Eintrag einer Sammlung (z. B. Rundgang je Projekt): Feld vom Typ `url` („YouTube-Link“), auf
+  der Detailseite `{#if projekt.data.video}<Embed id="video" src={projekt.data.video} title="…" />{/if}`.
+  Ein Link, der nicht zur Vorlage passt (Vimeo-Link bei `preset: 'youtube'`), lässt den Build scheitern; sag
+  dem Kunden, welcher Anbieter in das Feld gehört.
 
 ## Vimeo, Google Maps, Calendly
 

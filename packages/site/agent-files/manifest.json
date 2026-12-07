@@ -4,8 +4,9 @@
 		{
 			"target": ".claude/skills/angebote-einbauen/SKILL.md",
 			"source": "claude/skills/angebote-einbauen/SKILL.md",
-			"sha256": "9c6108fff0ea2317106fc0e793a7645f5eb5024bcbe2e7a3571559e417d0d327",
+			"sha256": "f332dc780c8a26598b975e43f6878ebe199ace36abdd26ebd6ee351ed6e95822",
 			"previous": [
+				"9c6108fff0ea2317106fc0e793a7645f5eb5024bcbe2e7a3571559e417d0d327",
 				"e8ada47211c5485b5e9cf60b6554f7ce3ee927d9ff02f7e9a75b91b6eefc891a"
 			]
 		},
@@ -36,9 +37,10 @@
 		{
 			"target": ".claude/skills/extern-einbinden/SKILL.md",
 			"source": "claude/skills/extern-einbinden/SKILL.md",
-			"sha256": "f8fb8f8e61dd9d9a756e8d6229960f5f919618930627194be1a3a5bb8394b851",
+			"sha256": "92783feaae80f40122ac24955f0b940c62961b342b5151a4232af197050df869",
 			"previous": [
-				"56f645ed5d8e550c034549e3b6b101b48f145f3373c77fbf209753b4231cd337"
+				"56f645ed5d8e550c034549e3b6b101b48f145f3373c77fbf209753b4231cd337",
+				"f8fb8f8e61dd9d9a756e8d6229960f5f919618930627194be1a3a5bb8394b851"
 			]
 		},
 		{

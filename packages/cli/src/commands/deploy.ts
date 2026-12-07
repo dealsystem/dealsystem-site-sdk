@@ -331,7 +331,7 @@ export async function deployCommand(ctx: CommandContext): Promise<CommandResult>
 		throw new CliError(
 			'upload_too_large',
 			`Das Projekt ist gepackt ${(packed.bytes / 1024 / 1024).toFixed(1)} MB groß (erlaubt 50 MB).`,
-			'Verkleinere Bilder in `static/` und `src/` oder lege Videos im CRM ab.',
+			'Verkleinere Bilder in `static/` und `src/`. Videos gehören nicht ins Projekt: bei YouTube oder Vimeo hochladen und mit `<Embed>` einbinden (extern.md).',
 			EXIT.failed,
 		);
 	}

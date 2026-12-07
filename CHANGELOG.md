@@ -8,6 +8,22 @@ Frühere Versionen sind in den Release-PRs beschrieben (bis 0.2.6, #21).
 
 - **Vertrag** `site-api.v1.json` aus Core ca2122bf9 (#1056): Die Ort-Arten stehen in neuer Reihenfolge (aus einer
   Liste im Core); Werte, Felder und Grenzen sind gleich. Am Client ändert sich nichts.
+- **Videos: YouTube oder Vimeo statt CRM.** Ins CRM lässt sich kein Video hochladen (Datei-Felder nehmen nur PDF).
+  `extern.md`, `gestaltung.md`, `<MediaVideo>` und die Skills `extern-einbinden` und `angebote-einbauen` sagen
+  jetzt: Der Kunde lädt das Video bei YouTube oder Vimeo hoch, der Agent bindet den Link mit `<Embed>` ein; je
+  Sammlungs-Eintrag über ein Feld vom Typ `url`.
+- `readSiteConfig` (`@dealsystem/site/config/static`) liefert je Sammlung jetzt auch die Felder (`name`, `type`,
+  `label`), für `QUA-011`.
+
+### dealsystem (CLI)
+
+- **`QUA-001`, `A11Y-009` und `deploy`** raten nicht mehr „lege Videos im CRM ab“ bzw. „Nutze `<MediaVideo>`“,
+  sondern YouTube oder Vimeo mit `<Embed>`. Ein Rahmen ohne `title` verweist auf `<Embed>`. Nur Texte; was die
+  Regeln prüfen, ist gleich (Regelsatz unverändert).
+- **Neue Warnung `QUA-011`:** Ein Feld vom Typ `file`, `image` oder `gallery` in einer Sammlung, dessen Name oder
+  Label nach Video klingt (`video`, `film`), meldet: Dort lässt sich kein Video hochladen; nimm ein `url`-Feld für
+  den YouTube- oder Vimeo-Link und `<Embed>`. Bildfelder wie „Vorschaubild zum Video“ und „Profilmappe“ lösen
+  nicht aus. Nur eine Warnung, der Regelsatz bleibt 3.
 
 ## 0.2.8 (22.11.2026)
 

@@ -39,7 +39,8 @@ export interface ConfigProblem {
 export interface SiteConfigData {
 	siteId: string | null;
 	funnels: { key: string; fields: { name: string; standardField: string | null }[] }[];
-	collections: { key: string }[];
+	/** Sammlungen mit ihren Feldern, so wie sie in der Datei stehen (nicht feste Angaben als leere Zeichenkette bzw. `null`). */
+	collections: { key: string; fields: { name: string; type: string; label: string | null }[] }[];
 	/** Terminbuchungen unter `booking`; `eventType` ist der Slug der Terminart, falls angegeben. */
 	bookings: { key: string; eventType: string | null; label: string | null }[];
 	/** Fremde Dienste mit aufgelöster Vorlage; nur die gültigen Einträge. */
@@ -192,7 +193,14 @@ export function readSiteConfig(code: string | null): SiteConfigResult {
 			standardField: typeof record(f).standardField === 'string' ? (record(f).standardField as string) : null,
 		})),
 	}));
-	const collections = Object.keys(record(root.collections)).map((key) => ({ key }));
+	const collections = Object.entries(record(root.collections)).map(([key, def]) => ({
+		key,
+		fields: (Array.isArray(record(def).fields) ? (record(def).fields as LiteralValue[]) : []).map((f) => ({
+			name: typeof record(f).name === 'string' ? (record(f).name as string) : '',
+			type: typeof record(f).type === 'string' ? (record(f).type as string) : '',
+			label: typeof record(f).label === 'string' ? (record(f).label as string) : null,
+		})),
+	}));
 	const bookings = Object.entries(record(root.booking)).map(([key, def]) => ({
 		key,
 		eventType: typeof record(def).eventType === 'string' ? (record(def).eventType as string) : null,

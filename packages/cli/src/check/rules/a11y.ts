@@ -482,7 +482,7 @@ const a11y009Output = outputRule('A11Y-009', (ctx) => {
 					file: page,
 					line: lineOf(doc, el),
 					message: `Ein \`<iframe>\` auf \`${routeOfPage(page)}\` hat keinen \`title\`.`,
-					fix: 'Nutze `<MediaVideo>` und gib `title` an.',
+					fix: 'Binde den Rahmen mit `<Embed id="…" src="…" title="…" />` ein; `title` sagt, was zu sehen ist.',
 				});
 			}
 		}
