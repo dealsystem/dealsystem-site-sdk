@@ -11,7 +11,9 @@ Der Starter enthält die Sammlung `angebote` mit Liste (`src/routes/angebote/`) 
 (`src/routes/angebote/[slug]/`). Nimm sie als Vorlage.
 
 1. Die Sammlung steht in `dealsystem.config.ts` unter `collections`: Schlüssel, `label`, `route` mit
-   `:slug`, `indexRoute` und die `fields`. Bilder sind Felder vom Typ `image` oder `gallery`.
+   `:slug`, `indexRoute` und die `fields`. Bilder sind Felder vom Typ `image` oder `gallery`. Ein Feld vom
+   Typ `file` nimmt nur PDF; ein Video lässt sich im CRM nicht hochladen. Für ein Video je Eintrag nimm ein
+   Feld vom Typ `url` für den YouTube- oder Vimeo-Link und gib es mit `<Embed>` aus (Skill `extern-einbinden`).
 2. Nach einer Änderung an den Feldern: `npx dealsystem sync`. Der Befehl meldet, wo CRM und Konfiguration
    voneinander abweichen. Scheitert er, weil du nicht angemeldet bist oder DealSystem nicht erreichbar ist,
    mach trotzdem weiter bis Schritt 8 und bitte erst danach um die Anmeldung.

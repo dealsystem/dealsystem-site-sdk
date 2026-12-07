@@ -12,7 +12,9 @@ Termine aus dem DealSystem-Kalender sind kein fremder Dienst: Skill `termin-buch
 wenn der Kunde ausdrücklich Calendly nutzt.
 
 1. Kläre in einem Satz, was der Kunde will, und lass dir die Adresse schicken (Video-Link, Buchungsseite,
-   Code-Schnipsel des Anbieters). Rate keine Adresse und keine Konto-Kennung.
+   Code-Schnipsel des Anbieters). Rate keine Adresse und keine Konto-Kennung. Hat der Kunde nur eine
+   Videodatei, lädt er sie bei YouTube (auch „nicht gelistet“) oder Vimeo hoch und schickt den Link. Ins CRM
+   lässt sich kein Video hochladen, ins Projekt gehört keins.
 2. Trage den Dienst in `dealsystem.config.ts` unter `external` ein:
    - **YouTube, Vimeo, Google Maps, Calendly:** nur die Vorlage, z. B. `video: { preset: 'youtube' }`.
    - **Anderer Dienst:** `category` (`media`, `marketing` oder `statistics`), `provider` mit Sitz, `purpose`,

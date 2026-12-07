@@ -293,8 +293,8 @@ export const RULES: readonly RuleMeta[] = [
 		id: 'A11Y-009',
 		severity: 'error',
 		stages: ['source', 'output'],
-		title: 'Videos über `<MediaVideo>` mit `title`; kein Autoplay mit Ton',
-		fix: 'Nutze `<MediaVideo media={…} title="…" />`.',
+		title: 'Videos über `<Embed>` oder `<MediaVideo>` mit `title`; kein Autoplay mit Ton',
+		fix: 'Ein Video des Kunden kommt zu YouTube oder Vimeo und auf die Seite mit `<Embed id="video" src="…" title="…" />` (Vorlage `youtube` oder `vimeo` unter `external`, Anleitung: extern.md). Ins CRM lässt sich kein Video hochladen.',
 	},
 	// ----------------------------------------------------------------- Qualität
 	{
@@ -302,7 +302,7 @@ export const RULES: readonly RuleMeta[] = [
 		severity: 'error',
 		stages: ['output'],
 		title: 'Ausgabe ≤ 200 MB, ≤ 10 000 Dateien, Einzeldatei ≤ 25 MB',
-		fix: 'Verkleinere Bilder oder lege Videos im CRM ab.',
+		fix: 'Verkleinere Bilder. Videos gehören nicht ins Projekt: Der Kunde lädt sie bei YouTube oder Vimeo hoch, du bindest den Link mit `<Embed>` ein (Anleitung: extern.md). Ins CRM lässt sich kein Video hochladen.',
 	},
 	{
 		id: 'QUA-002',
@@ -367,6 +367,13 @@ export const RULES: readonly RuleMeta[] = [
 		stages: ['source'],
 		title: 'höchstens 50 Felder je Formular (mehr übernimmt das CRM nicht)',
 		fix: 'Teile das Formular auf oder streiche Felder. Felder ab dem 51. kommen nur als Notiz an, ohne Prüfung und ohne Zuordnung im CRM. Versteckte Felder zählen mit.',
+	},
+	{
+		id: 'QUA-011',
+		severity: 'warning',
+		stages: ['source'],
+		title: 'kein Datei- oder Bildfeld für Videos in Sammlungen (ins CRM lässt sich kein Video hochladen)',
+		fix: "Mach daraus ein Feld vom Typ `url` für den YouTube- oder Vimeo-Link, z. B. `{ name: 'video', type: 'url', label: 'YouTube-Link' }`, und gib es mit `<Embed>` aus. Anleitung: extern.md.",
 	},
 	// ------------------------------------------------------------------ Inhalte
 	{

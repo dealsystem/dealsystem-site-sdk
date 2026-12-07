@@ -524,7 +524,41 @@ const qua010 = sourceRule('QUA-010', (ctx) => {
 	return out;
 });
 
+// ------------------------------------------------------------------ QUA-011
+
+/** Medien-Feldtypen einer Sammlung. Keiner nimmt ein Video: `file` nur PDF, Bilder nur Bilder (Core, P2-03 offen). */
+const MEDIA_FIELD_TYPES = new Set(['file', 'image', 'gallery']);
+/**
+ * Name oder Label, das nach Video klingt. `film` nicht nach „pro“ („Profilmappe“). „clip“ fehlt bewusst:
+ * „Clipart“ ist ein Bild, und „Videoclip“ trifft schon `video`.
+ */
+const VIDEO_WORD = /video|(?<!pro)film/i;
+/** Ein Bildfeld „Video-Vorschaubild“ ist richtig (`<Embed poster>`), kein Videofeld. */
+const STILL_IMAGE_WORD = /bild|foto|vorschau|poster|cover|thumbnail/i;
+
+const qua011 = sourceRule('QUA-011', (ctx) => {
+	const config = ctx.siteConfig();
+	const mod = ctx.module(SITE_CONFIG_FILE);
+	const out: RawFinding[] = [];
+	for (const collection of config.data?.collections ?? []) {
+		// `fields` liefert `readSiteConfig` erst ab dieser SDK-Version; mit einem älteren `@dealsystem/site` fehlt es.
+		(collection.fields ?? []).forEach((field, i) => {
+			if (!MEDIA_FIELD_TYPES.has(field.type)) return;
+			const words = `${field.name} ${field.label ?? ''}`;
+			if (!VIDEO_WORD.test(words)) return;
+			if (field.type !== 'file' && STILL_IMAGE_WORD.test(words)) return;
+			out.push({
+				file: SITE_CONFIG_FILE,
+				line: mod ? findPathLine(mod, `collections.${collection.key}.fields[${i}]`) : null,
+				message: `Das Feld "${field.label ?? field.name}" der Sammlung "${collection.key}" hat den Typ \`${field.type}\`. Ein Video lässt sich dort nicht hochladen: ${field.type === 'file' ? 'Datei-Felder nehmen nur PDF' : 'Bildfelder nehmen nur Bilder'}.`,
+			});
+		});
+	}
+	return out;
+});
+
 export const qualitySourceRules: SourceRule[] = [
+	qua011,
 	qua010,
 	qua008,
 	qua005,

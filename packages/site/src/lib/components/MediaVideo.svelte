@@ -4,6 +4,9 @@ Ein Video aus dem CMS, mit Bedienelementen und ohne automatischen Start.
 `title` benennt das Video für Vorleseprogramme. Kommt das Video von einem
 anderen Anbieter, wird es erst nach der Einwilligung „Externe Inhalte“ geladen.
 
+Heute lässt sich im CRM noch kein Video hochladen. Ein Video des Kunden kommt
+zu YouTube oder Vimeo und auf die Seite mit `<Embed>` (Anleitung: `extern.md`).
+
 ```svelte
 <MediaVideo media={angebot.media.video[0]} title="Rundgang durch die Wohnung" />
 ```
