@@ -65,9 +65,26 @@ export interface DriftItem {
 }
 
 type Json = Record<string, unknown>;
+
+/** Alte Namen aus `renamedFrom` einer Liste (Formulare, Sammlungen). */
+function renamedTargets(items: readonly { key: string; renamedFrom: readonly string[] }[]): {
+	olds: Set<string>;
+	/** Der alte Name von `key`, den `existing` noch kennt; sonst `null`. */
+	oldKeyIn(key: string, existing: { has(k: string): boolean }): string | null;
+} {
+	const byKey = new Map(items.map((i) => [i.key, i.renamedFrom ?? []]));
+	return {
+		olds: new Set(items.flatMap((i) => i.renamedFrom ?? [])),
+		oldKeyIn: (key, existing) => (byKey.get(key) ?? []).find((old) => existing.has(old)) ?? null,
+	};
+}
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
 
-/** Vergleicht den Stand im CRM (Schnappschuss) mit der Konfiguration und den Slots im Code. */
+/**
+ * Vergleicht den Stand im CRM (Schnappschuss) mit der Konfiguration und den Slots im Code. Ein Schlüssel, den das
+ * CRM noch unter altem Namen kennt und den die Konfiguration per `renamedFrom` nennt, ist keine Abweichung: Das CRM
+ * zieht Einstellungen und Einträge mit, sobald die Version live ist.
+ */
 export function compareSnapshot(
 	snapshot: unknown,
 	config: SiteConfigData,
@@ -81,8 +98,11 @@ export function compareSnapshot(
 		if (typeof key === 'string') crmFunnels.set(key, obj(f).active !== false);
 	}
 	const configFunnels = new Set(config.funnels.map((f) => f.key));
+	const renamedFunnels = renamedTargets(config.funnels);
 	for (const key of [...configFunnels].sort()) {
 		const active = crmFunnels.get(key);
+		const oldKey = renamedFunnels.oldKeyIn(key, crmFunnels);
+		if (active === undefined && oldKey) continue;
 		if (active === undefined) {
 			out.push({
 				kind: 'funnel',
@@ -101,34 +121,41 @@ export function compareSnapshot(
 			});
 		}
 	}
-	for (const key of [...crmFunnels.keys()].filter((k) => !configFunnels.has(k)).sort()) {
+	for (const key of [...crmFunnels.keys()]
+		.filter((k) => !configFunnels.has(k) && !renamedFunnels.olds.has(k))
+		.sort()) {
 		out.push({
 			kind: 'funnel',
 			key,
 			issue: 'crm_only',
-			message: `Das Formular \`${key}\` gibt es im CRM, aber nicht in dealsystem.config.ts.`,
-			fix: `Wenn die Seite es weiter anbieten soll, lege \`funnels['${key}']\` in dealsystem.config.ts wieder an. Sonst nichts zu tun.`,
+			message: `Das Formular \`${key}\` gibt es im CRM, aber nicht in dealsystem.config.ts. Seine Einstellungen und Zuordnungen bleiben im CRM erhalten.`,
+			fix: `Wurde es umbenannt, schreib an das neue Formular \`renamedFrom: '${key}'\` (umbenannte Felder ebenso, am Feld): Das CRM zieht Einstellungen und Zuordnungen mit, sobald die Version live ist. Soll die Seite es unter diesem Namen weiter anbieten, lege \`funnels['${key}']\` wieder an. Sonst nichts zu tun.`,
 		});
 	}
 
 	const crmCollections = new Set(Object.keys(obj(s.collections)));
 	const configCollections = new Set(config.collections.map((c) => c.key));
-	for (const key of [...configCollections].filter((k) => !crmCollections.has(k)).sort()) {
+	const renamedCollections = renamedTargets(config.collections);
+	for (const key of [...configCollections]
+		.filter((k) => !crmCollections.has(k) && !renamedCollections.oldKeyIn(k, crmCollections))
+		.sort()) {
 		out.push({
 			kind: 'collection',
 			key,
 			issue: 'config_only',
 			message: `Die Sammlung \`${key}\` gibt es in dealsystem.config.ts, im CRM nicht.`,
-			fix: 'Nach dem nächsten Build (`npx dealsystem deploy`) erscheint sie im CRM unter CMS. Dort Einträge anlegen und veröffentlichen.',
+			fix: 'Nach dem nächsten Build (`npx dealsystem deploy`) erscheint sie im CRM unter „Eigene Website → Inhalte“. Dort Einträge anlegen und veröffentlichen.',
 		});
 	}
-	for (const key of [...crmCollections].filter((k) => !configCollections.has(k)).sort()) {
+	for (const key of [...crmCollections]
+		.filter((k) => !configCollections.has(k) && !renamedCollections.olds.has(k))
+		.sort()) {
 		out.push({
 			kind: 'collection',
 			key,
 			issue: 'crm_only',
-			message: `Die Sammlung \`${key}\` gibt es im CRM, aber nicht in dealsystem.config.ts.`,
-			fix: `Wenn die Seite sie zeigen soll, lege \`collections['${key}']\` in dealsystem.config.ts an.`,
+			message: `Die Sammlung \`${key}\` gibt es im CRM, aber nicht in dealsystem.config.ts. Ihre Einträge bleiben im CRM erhalten.`,
+			fix: `Wurde sie umbenannt, schreib an die neue Sammlung \`renamedFrom: '${key}'\` (umbenannte Felder ebenso, am Feld): Die Einträge ziehen mit, sobald die Version live ist. Soll die Seite sie unter diesem Namen zeigen, lege \`collections['${key}']\` in dealsystem.config.ts an. Sonst nichts zu tun.`,
 		});
 	}
 
@@ -139,8 +166,8 @@ export function compareSnapshot(
 			kind: 'slot',
 			key,
 			issue: 'crm_only',
-			message: `Der Text \`${key}\` ist im CRM gepflegt, wird im Code aber nicht verwendet.`,
-			fix: `Wurde der Schlüssel umbenannt, gib dem Slot \`aliases={['${key}']}\`, damit der Text aus dem CRM erhalten bleibt. Sonst nichts zu tun.`,
+			message: `Der Text \`${key}\` ist im CRM gepflegt, wird im Code aber nicht verwendet. Er bleibt im CRM erhalten.`,
+			fix: `Wurde der Schlüssel umbenannt, gib dem Slot \`renamedFrom="${key}"\`, dann gilt der Text aus dem CRM für den neuen Schlüssel. Sonst nichts zu tun.`,
 		});
 	}
 	return out;

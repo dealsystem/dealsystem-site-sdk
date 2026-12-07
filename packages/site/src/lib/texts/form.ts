@@ -10,9 +10,6 @@ export interface FormTexts {
 	requiredHint: string;
 	/** Erste Auswahl in einer Liste. */
 	choose: string;
-	/** Vor dem Link auf die Datenschutzerklärung. */
-	privacy: string;
-	privacyLink: string;
 	/** Pflichtfeld zum Bestätigen leer. `{label}` */
 	confirmRequired: string;
 	/** Pflicht-Auswahl leer oder ungültig. `{label}` */
@@ -68,8 +65,6 @@ export const FORM_TEXTS: Readonly<Record<Anrede, FormTexts>> = {
 		submit: 'Absenden',
 		requiredHint: 'Pflichtfelder sind mit {star} markiert.',
 		choose: 'Bitte wählen',
-		privacy: 'Ihre Angaben verwenden wir, um Ihre Anfrage zu bearbeiten. Mehr dazu in der',
-		privacyLink: 'Datenschutzerklärung',
 		confirmRequired: 'Bitte bestätigen Sie „{label}“.',
 		chooseRequired: 'Bitte wählen Sie bei „{label}“ etwas aus.',
 		fillRequired: 'Bitte füllen Sie das Feld „{label}“ aus.',
@@ -104,8 +99,6 @@ export const FORM_TEXTS: Readonly<Record<Anrede, FormTexts>> = {
 		submit: 'Absenden',
 		requiredHint: 'Pflichtfelder sind mit {star} markiert.',
 		choose: 'Bitte wählen',
-		privacy: 'Deine Angaben verwenden wir, um deine Anfrage zu bearbeiten. Mehr dazu in der',
-		privacyLink: 'Datenschutzerklärung',
 		confirmRequired: 'Bitte bestätige „{label}“.',
 		chooseRequired: 'Bitte wähle bei „{label}“ etwas aus.',
 		fillRequired: 'Bitte fülle das Feld „{label}“ aus.',
@@ -135,5 +128,42 @@ export const FORM_TEXTS: Readonly<Record<Anrede, FormTexts>> = {
 		successLeadmagnet:
 			'Vielen Dank. Deine Anfrage ist bei uns angekommen. „{label}“ schicken wir dir per E-Mail. Falls nichts ankommt, sieh bitte im Spam-Ordner nach oder sprich uns an.',
 		dryRun: 'Vorschau: Diese Anfrage wurde geprüft, aber nicht gespeichert.',
+	},
+};
+
+/** Ziel des Links im Datenschutz-Hinweis: die Seite mit `<Datenschutz />`, die jede Website hat. */
+export const PRIVACY_NOTE_HREF = '/datenschutz';
+
+/** Datenschutz-Hinweis über dem Absenden: Satz vor dem Link, Linktext. */
+export interface PrivacyNoteText {
+	before: string;
+	link: string;
+}
+
+/**
+ * Datenschutz-Hinweis über dem Absenden von `<LeadForm>` (`lead`) und `<Booker>` (`booking`), in der Anrede der Seite.
+ * Fest: weder `texts` noch eine Eigenschaft ändert oder entfernt ihn. Im HTML trägt er `data-ds-privacy-note`.
+ * @internal
+ */
+export const PRIVACY_NOTE_TEXTS: Readonly<Record<Anrede, Record<'lead' | 'booking', PrivacyNoteText>>> = {
+	sie: {
+		lead: {
+			before: 'Ihre Angaben verwenden wir, um Ihre Anfrage zu bearbeiten. Mehr dazu in unserer',
+			link: 'Datenschutzerklärung',
+		},
+		booking: {
+			before: 'Ihre Angaben verwenden wir, um Ihren Termin zu vereinbaren. Mehr dazu in unserer',
+			link: 'Datenschutzerklärung',
+		},
+	},
+	du: {
+		lead: {
+			before: 'Deine Angaben verwenden wir, um deine Anfrage zu bearbeiten. Mehr dazu in unserer',
+			link: 'Datenschutzerklärung',
+		},
+		booking: {
+			before: 'Deine Angaben verwenden wir, um deinen Termin zu vereinbaren. Mehr dazu in unserer',
+			link: 'Datenschutzerklärung',
+		},
 	},
 };

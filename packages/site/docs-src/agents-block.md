@@ -35,8 +35,7 @@ Sag ihm klar, was er tun soll und wo. Umgehe es nie.
 
 - die Anmeldung im Browser bestätigen und dem Veröffentlichen zustimmen
 - **Impressum und Datenschutzerklärung** (dazu Firmenname, E-Mail) unter Eigene Website → Rechtliches eintragen. Diese Texte schreibst du nicht, auch nicht als Entwurf. Ohne sie geht nichts live.
-- Texte und Fotos unter Eigene Website → Inhalte tauschen, erst nachdem du ihren Platz gebaut und hochgeladen hast (Fotos: `gestaltung.md`)
-- Sammlungen samt Bildern unter CMS, Tracking-Kennungen unter Eigene Website → Einstellungen
+- Texte, Fotos und Sammlungs-Einträge unter Eigene Website → Inhalte pflegen, erst nachdem du ihren Platz gebaut und hochgeladen hast (Fotos: `gestaltung.md`); Tracking-Kennungen unter Einstellungen
 - eine Domain unter Eigene Website → Domains eintragen und die Einträge beim Domain-Anbieter setzen
 
 ### Regeln, die immer gelten

@@ -24,7 +24,9 @@ reicht `<a href>`.
 		group?: string;
 		/** Hinweis für den Kunden im CRM. */
 		help?: string;
-		/** Frühere Schlüssel dieses Links. */
+		/** Früherer Schlüssel (oder Liste), wenn du `key` umbenennst: Ziel und Beschriftung aus dem CRM wandern mit. */
+		renamedFrom?: string | readonly string[];
+		/** @deprecated Heißt jetzt `renamedFrom`. Frühere Schlüssel, wirkt wie `renamedFrom`. */
 		aliases?: readonly string[];
 		class?: string;
 	}
@@ -32,11 +34,13 @@ reicht `<a href>`.
 
 <script lang="ts">
 	import { getSiteData } from '../internal/siteData.js';
-	import { resolveLinkSlot } from '../slots.js';
+	import { resolveLinkSlot, slotAliases } from '../slots.js';
 
-	let { key, default: fallback, aliases, class: className }: LinkProps = $props();
+	let { key, default: fallback, renamedFrom, aliases, class: className }: LinkProps = $props();
 
-	const link = $derived(resolveLinkSlot(getSiteData().slots, key, aliases) ?? fallback);
+	const link = $derived(
+		resolveLinkSlot(getSiteData().slots, key, slotAliases(renamedFrom, aliases)) ?? fallback,
+	);
 </script>
 
 <a

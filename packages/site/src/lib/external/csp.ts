@@ -73,7 +73,8 @@ function baseDirectives(apiOrigin: string): Record<string, string[]> {
 		'style-src': ['self', 'unsafe-inline'],
 		'img-src': ['self', 'data:', ...TRACKING_CSP['img-src']!],
 		'font-src': ['self'],
-		'connect-src': ['self', apiOrigin, ...TRACKING_CSP['connect-src']!],
+		// Site-API auf derselben Seite (`PUBLIC_DEALSYSTEM_API=/_ds/api`): `self` steht schon da.
+		'connect-src': ['self', ...(apiOrigin === 'self' ? [] : [apiOrigin]), ...TRACKING_CSP['connect-src']!],
 		'frame-src': ['self', MAP_EMBED_ORIGIN],
 		'media-src': ['self'],
 		'worker-src': ['self'],

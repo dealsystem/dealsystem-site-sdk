@@ -95,6 +95,13 @@ Foto ins Projekt holen (add) oder als eigenes Bild eines Bild-Platzes in DealSys
 - `--force` – ein Bild gleichen Namens überschreiben
 - `push: --slot <schlüssel>` – Bild-Platz aus <MediaImage key="…">; --alt "…" ist Pflicht; geht ohne Freigabe live, danach holt der Befehl die Inhalte für dev
 
+## `npx dealsystem@latest upgrade [--tag <tag>]`
+
+SDK und CLI im Projekt auf die neueste Version bringen (auch über eine Hauptversion), danach sync --fix-config und check mit der neuen CLI.
+
+- `--tag <tag>` – npm-Tag oder Version statt `latest`, z. B. `next` für eine Vorabversion
+- `Ruft die DealSystem-API nicht auf; nur sync holt Inhalte, ohne Anmeldung offline. Hinweise zur neuen Version: node_modules/@dealsystem/site/docs/upgrade.md` – 
+
 ## `dealsystem status`
 
 Workspace und Nutzer der Anmeldung, Seite (ID, Slug), Live-Version, Rechtstexte, letzte Versionen, Domains.

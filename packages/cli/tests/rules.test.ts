@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { RULES } from '../src/check/catalog.js';
+import { createMemoryFileSet } from '../src/check/fileset.js';
 import { runCheck } from '../src/check/run.js';
 import { LEGACY_SVELTE_CONFIG_TEMPLATE, SVELTE_CONFIG_TEMPLATE } from '../src/project/svelteConfig.js';
 import type { CheckOptions, CheckStage, Finding } from '../src/check/types.js';
@@ -234,10 +235,35 @@ const CASES: Record<string, RuleCase[]> = {
 		},
 	],
 	'STR-006': [
+		// Build-Host, Inhalts-Rebuild: Code, der einmal angenommen wurde (SDK 0.2.x), baut weiter.
+		{
+			stage: S,
+			options: { sdkRange: '>=0.2.0 <2.0.0' },
+			pass: [
+				(() => {
+					const l = lock();
+					l.packages['node_modules/@dealsystem/site'].version = '0.2.8';
+					return { 'package-lock.json': json(l) };
+				})(),
+			],
+			fail: [
+				(() => {
+					const l = lock();
+					l.packages['node_modules/@dealsystem/site'].version = '0.1.9';
+					return { 'package-lock.json': json(l) };
+				})(),
+			],
+		},
+		// Ohne `sdkRange` (lokal, `npx dealsystem check`): erst ab 1.0.0, wie Uploads.
 		{
 			stage: S,
 			pass: [{}],
 			fail: [
+				(() => {
+					const l = lock();
+					l.packages['node_modules/@dealsystem/site'].version = '0.2.8';
+					return { 'package-lock.json': json(l) };
+				})(),
 				(() => {
 					const l = lock();
 					l.packages['node_modules/@dealsystem/site'].version = '2.0.0';
@@ -1036,7 +1062,7 @@ const CASES: Record<string, RuleCase[]> = {
 			stage: S,
 			pass: [{}],
 			fail: [
-				{ 'AGENTS.md': baseText('AGENTS.md').replace('begin 0.1.0', 'begin 0.0.9') },
+				{ 'AGENTS.md': baseText('AGENTS.md').replace('begin 1.0.0', 'begin 0.0.9') },
 				{ 'AGENTS.md': null },
 			],
 		},
@@ -1395,6 +1421,25 @@ const CASES: Record<string, RuleCase[]> = {
 			],
 		},
 	],
+	'QUA-012': [
+		{
+			stage: S,
+			pass: [
+				{
+					'dealsystem.config.ts': withCollectionField(
+						"{ name: 'kaufpreis', type: 'number', label: 'Kaufpreis' }",
+					),
+				},
+			],
+			fail: [
+				{
+					'dealsystem.config.ts': withCollectionField(
+						"{ name: 'kaufpreis', type: 'text', label: 'Kaufpreis' }",
+					),
+				},
+			],
+		},
+	],
 	'QUA-008': [
 		{
 			stage: S,
@@ -1719,6 +1764,150 @@ describe('QUA-011: Videofeld in einer Sammlung', () => {
 	});
 });
 
+describe('QUA-012: Zahlen in Sammlungen als number', () => {
+	const qua012 = async (field: string): Promise<Finding[]> =>
+		(await findingsFor('source', { 'dealsystem.config.ts': withCollectionField(field) })).filter(
+			(f) => f.rule === 'QUA-012',
+		);
+
+	it('meldet ein Textfeld „Preis“ als Warnung, mit Zeile und Rat zu number', async () => {
+		const found = await qua012("{ name: 'preis2', type: 'text', label: 'Preis' }");
+		expect(found).toHaveLength(1);
+		expect(found[0]!.severity).toBe('warning');
+		expect(found[0]!.file).toBe('dealsystem.config.ts');
+		expect(found[0]!.line).toBe(16);
+		expect(found[0]!.message).toContain('"Preis"');
+		expect(found[0]!.fix).toContain(
+			"Nutze `type: 'number'`, sonst lässt sich nicht nach Preis sortieren oder filtern.",
+		);
+	});
+
+	it.each([
+		["{ name: 'kaufpreis', type: 'text' }", 'Name ohne Label'],
+		["{ name: 'kaltmiete', type: 'text', label: 'Kaltmiete' }", 'Kompositum auf -miete'],
+		["{ name: 'flaeche', type: 'text', label: 'Wohnfläche (m²)' }", 'Umlaut im Label'],
+		["{ name: 'wohnflaeche', type: 'text' }", 'wohnflaeche'],
+		["{ name: 'anzahlZimmer', type: 'text', label: 'Anzahl Zimmer' }", 'camelCase'],
+		["{ name: 'zimmer', type: 'text' }", 'zimmer'],
+		["{ name: 'baujahr', type: 'text', label: 'Baujahr' }", 'baujahr'],
+		["{ name: 'etage', type: 'text' }", 'etage'],
+		["{ name: 'grundstueck', type: 'text', label: 'Grundstück' }", 'grundstueck'],
+		["{ name: 'groesse_qm', type: 'text' }", 'qm als Wortteil'],
+		["{ name: 'm2', type: 'text', label: 'Größe' }", 'm2'],
+	])('meldet %s (%s)', async (field) => {
+		expect(await qua012(field)).toHaveLength(1);
+	});
+
+	it.each([
+		["{ name: 'preisinfo-text', type: 'text', label: 'Preisinfo' }", 'Preis-Info ist Text'],
+		["{ name: 'preishinweis', type: 'text', label: 'Preis-Hinweis' }", 'Hinweis'],
+		["{ name: 'preisZusatz', type: 'text', label: 'Preis auf Anfrage' }", 'auf Anfrage'],
+		["{ name: 'badezimmer', type: 'text', label: 'Badezimmer' }", 'Zimmer am Ende eines anderen Worts'],
+		["{ name: 'preis2', type: 'number', label: 'Preis' }", 'schon number'],
+		["{ name: 'preisliste', type: 'file', label: 'Preisliste' }", 'kein Textfeld'],
+		["{ name: 'lage', type: 'textarea', label: 'Beschreibung der Lage' }", 'textarea'],
+		["{ name: 'ort', type: 'text', label: 'Ort' }", 'kein Zahlwort'],
+	])('meldet %s nicht (%s)', async (field) => {
+		expect(await qua012(field)).toEqual([]);
+	});
+});
+
+describe('Nachsichtige Prüfung (lenient, Inhalts-Rebuild)', () => {
+	it('harte Regeln stehen im Katalog: alle SEC-*, BLD-*, dazu QUA-001, STR-001, STR-002', () => {
+		const hard = RULES.filter((r) => r.hard).map((r) => r.id);
+		expect(hard).toEqual(
+			RULES.filter((r) => /^(SEC|BLD)-/.test(r.id) || ['QUA-001', 'STR-001', 'STR-002'].includes(r.id)).map(
+				(r) => r.id,
+			),
+		);
+		expect(hard).toContain('SEC-011');
+		expect(RULES.every((r) => typeof r.hard === 'boolean')).toBe(true);
+	});
+
+	const sec011Page: Overlay = {
+		'index.html': page({ body: SCRIPT_MARKER }),
+	};
+	const hosting = { standardHostOnly: true, sitesDomainOnPsl: false };
+
+	it('SEC-011 bleibt ein Fehler', async () => {
+		const dir = materialize(BASE_OUTPUT, sec011Page);
+		const result = await runCheck({ outputDir: dir, stages: ['output'], hosting, lenient: true });
+		expect(result.errors.map((f) => f.rule)).toContain('SEC-011');
+		expect(result.passed).toBe(false);
+		expect(result.errors.find((f) => f.rule === 'SEC-011')?.downgraded).toBeUndefined();
+	});
+
+	it('ein Fehler einer nicht harten Regel wird eine Warnung mit downgraded, Meldung und Regel-ID bleiben', async () => {
+		const dir = materialize(BASE_OUTPUT, { 'index.html': page({ h1: '' }) });
+		const strict = await runCheck({ outputDir: dir, stages: ['output'] });
+		const a11y = strict.errors.find((f) => f.rule === 'A11Y-003');
+		expect(a11y).toBeDefined();
+		const lenient = await runCheck({ outputDir: dir, stages: ['output'], lenient: true });
+		expect(lenient.errors.filter((f) => f.rule === 'A11Y-003')).toEqual([]);
+		expect(lenient.warnings.find((f) => f.rule === 'A11Y-003')).toEqual({
+			...a11y,
+			severity: 'warning',
+			downgraded: true,
+		});
+		expect(lenient.passed).toBe(true);
+		// Ohne `lenient` bleibt alles, wie es war; echte Warnungen tragen kein `downgraded`.
+		expect(strict.warnings.every((f) => f.downgraded === undefined)).toBe(true);
+	});
+});
+
+describe('pages: Titel und Beschreibung je Seite (Ausgabe-Prüfung)', () => {
+	it('liefert je Seite außer 404 Pfad, Titel und Beschreibung, sortiert', async () => {
+		const dir = materialize(BASE_OUTPUT, {
+			'kontakt.html': page({ title: '  Kontakt   –  Muster ', head: '' }),
+			'ohne.html': page({ title: '' }).replace('<meta name="description" content="Beschreibung" />', ''),
+		});
+		const result = await runCheck({ outputDir: dir, stages: ['output'] });
+		expect(result.pages?.map((p) => p.path)).toEqual([...(result.pages ?? []).map((p) => p.path)].sort());
+		expect(result.pages?.some((p) => p.path === '/404')).toBe(false);
+		expect(result.pages?.find((p) => p.path === '/kontakt')).toEqual({
+			path: '/kontakt',
+			title: 'Kontakt – Muster',
+			description: 'Beschreibung',
+		});
+		expect(result.pages?.find((p) => p.path === '/ohne')).toEqual({
+			path: '/ohne',
+			title: null,
+			description: null,
+		});
+		expect(result.pages?.find((p) => p.path === '/')).toBeDefined();
+	});
+
+	it('kappt Anzahl und Länge', async () => {
+		const overlay: Overlay = {
+			'lang.html': page({ title: 'T'.repeat(400) }).replace(
+				'content="Beschreibung"',
+				`content="${'d'.repeat(1500)}"`,
+			),
+		};
+		for (let i = 0; i < 520; i++)
+			overlay[`viele/s${String(i).padStart(3, '0')}.html`] = page({ title: `Seite ${i}` });
+		const files = Object.fromEntries(Object.entries(overlay).map(([k, v]) => [k, v ?? '']));
+		const result = await runCheck({
+			output: createMemoryFileSet(files),
+			stages: ['output'],
+			disabledRules: RULES.map((r) => r.id),
+		});
+		expect(result.pages).toHaveLength(500);
+		const lang = await runCheck({
+			output: createMemoryFileSet({ 'lang.html': overlay['lang.html']! }),
+			stages: ['output'],
+		});
+		expect(lang.pages?.[0]?.title).toHaveLength(300);
+		expect(lang.pages?.[0]?.description).toHaveLength(1000);
+	});
+
+	it('fehlt bei einem Lauf nur über die Quelle', async () => {
+		const result = await runCheck({ projectDir: materialize(BASE_SOURCE), stages: ['source'] });
+		expect(result.pages).toBeUndefined();
+		expect('pages' in result).toBe(false);
+	});
+});
+
 describe('QUA-006: Slot-Schlüssel vom Seitennamen', () => {
 	it('nennt den Grund und schlägt einen gültigen Schlüssel vor', async () => {
 		const found = (
@@ -1761,6 +1950,29 @@ describe('SEC-008: CSP der fertigen Seite und die Site-API', () => {
 
 	it('prüft nichts, wenn keine Site-API genannt ist (lokaler Build ohne Umgebung)', async () => {
 		expect(await check(csp('https://app.dealsystem.io'))).toEqual([]);
+	});
+
+	it('Site-API als Pfad derselben Seite (`/_ds/api`): gleiche Herkunft, `self` genügt', async () => {
+		// So baut `dealsystemCsp()` mit `PUBLIC_DEALSYSTEM_API=/_ds/api`: `siteApiOrigin()` liefert `self`.
+		const selfOnly: Overlay = {
+			'index.html': page({
+				head: `<meta http-equiv="content-security-policy" content="default-src 'self'; connect-src 'self'">`,
+			}),
+		};
+		expect(await check(selfOnly, '/_ds/api')).toEqual([]);
+		expect(await check(csp('https://app.dealsystem.io'), '/_ds/api')).toEqual([]);
+		// Strenge Form (Deklaration bekannt): genau die CSP, die `dealsystemCsp()` mit dieser Basis erzeugt.
+		const built = buildCspDirectives([], 'self');
+		expect(built['connect-src']).not.toContain(API);
+		expect(built['connect-src']?.[0]).toBe('self');
+		const dir = materialize(BASE_OUTPUT, { 'index.html': page({ head: metaTag(built) }) });
+		const result = await runCheck({
+			outputDir: dir,
+			stages: ['output'],
+			external: [],
+			apiUrl: '/_ds/api',
+		});
+		expect([...result.errors, ...result.warnings].filter((f) => f.rule === 'SEC-008')).toEqual([]);
 	});
 });
 

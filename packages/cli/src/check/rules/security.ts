@@ -808,6 +808,9 @@ function pageLoads(
 
 const sec008Output = outputRule('SEC-008', (ctx) => {
 	const out: RawFinding[] = [];
+	// `PUBLIC_DEALSYSTEM_API` als Pfad derselben Seite (`/_ds/api`, SDK 1.0): gleiche Herkunft, `connect-src 'self'`
+	// deckt sie ab. `externalUrl` liefert dafür `null`; die Prüfung der Site-API entfällt, die Basis bleibt die mit der
+	// Standard-API (nachsichtig: eine CSP, die zusätzlich `https://app.dealsystem.io` erlaubt, ist nicht lockerer).
 	const api = externalUrl(ctx.options.apiUrl);
 	// Unbekannte Deklaration (Build-Host, älteres SDK ohne `external` im Manifest): gegen die Basis, nur als Warnung.
 	const known = ctx.expectedCsp(api?.origin ?? SITE_API_SOURCE);

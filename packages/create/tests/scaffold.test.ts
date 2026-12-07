@@ -1,6 +1,7 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { packageNameFrom, scaffold, ScaffoldError } from '../bin/scaffold.js';
+import { initGit, packageNameFrom, scaffold, ScaffoldError } from '../bin/scaffold.js';
 import { createStarter, type StarterProject } from './helpers.js';
 
 let project: StarterProject;
@@ -44,7 +45,8 @@ describe('npm create dealsystem-site', () => {
 		expect(pkg.name).toBe('meine-website');
 		expect(pkg.private).toBe(true);
 		const ignore = await readFile(join(project.dir, '.gitignore'), 'utf8');
-		for (const entry of ['node_modules/', 'build/', '.env', '.dealsystem/']) expect(ignore).toContain(entry);
+		for (const entry of ['node_modules/', '.svelte-kit/', 'build/', '.env', '.env.*', '.dealsystem/'])
+			expect(ignore.split('\n')).toContain(entry);
 	});
 
 	it('überschreibt nie einen Ordner mit Inhalt', async () => {
@@ -59,6 +61,74 @@ describe('npm create dealsystem-site', () => {
 	it('macht aus jedem Ordnernamen einen gültigen Paketnamen', () => {
 		expect(packageNameFrom('/x/Müller & Söhne Immobilien')).toBe('mueller-soehne-immobilien');
 		expect(packageNameFrom('/x/---')).toBe('meine-website');
+	});
+});
+
+/** Git-Attrappe: zeichnet Aufrufe auf, antwortet je Befehl. */
+function fakeGit(answers: Record<string, { status?: number | null; stdout?: string; error?: Error }>) {
+	const calls: string[] = [];
+	const run = (args: string[]) => {
+		const key = args.join(' ');
+		calls.push(key);
+		const hit = Object.entries(answers).find(([prefix]) => key.startsWith(prefix))?.[1] ?? {};
+		return {
+			status: hit.status === undefined ? 0 : hit.status,
+			stdout: hit.stdout ?? '',
+			...(hit.error ? { error: hit.error } : {}),
+		};
+	};
+	return { run, calls };
+}
+
+describe('Git im neuen Projekt', () => {
+	const configured = {
+		'rev-parse': { status: 128 },
+		'config user.name': { stdout: 'Muster\n' },
+		'config user.email': { stdout: 'm@example.org\n' },
+	};
+
+	it('legt ein Repository mit erstem Commit an, ohne die Git-Konfiguration zu ändern', () => {
+		const git = fakeGit(configured);
+		expect(initGit('/x', git.run)).toEqual({ initialized: true, committed: true, reason: null });
+		expect(git.calls).toEqual([
+			'--version',
+			'rev-parse --is-inside-work-tree',
+			'init --quiet',
+			'config user.name',
+			'config user.email',
+			'add -A',
+			'commit --quiet -m Start aus create-dealsystem-site',
+		]);
+		expect(git.calls.some((c) => /config (--global )?user\.\w+ \S/.test(c))).toBe(false);
+	});
+
+	it('ohne Git: kein Repository, Anlegen gelingt trotzdem', async () => {
+		const git = fakeGit({ '--version': { status: null, error: new Error('spawn git ENOENT') } });
+		expect(initGit('/x', git.run)).toMatchObject({ initialized: false, committed: false });
+		expect(git.calls).toEqual(['--version']);
+
+		const parent = await mkdtemp(join(tmpdir(), 'ds-create-'));
+		try {
+			const result = await scaffold(join(parent, 'ohne-git'), { git: git.run });
+			expect(result.git.reason).toMatch(/Git ist nicht installiert/);
+			expect(await readdir(result.dir)).toContain('package.json');
+		} finally {
+			await rm(parent, { recursive: true, force: true });
+		}
+	});
+
+	it('ohne Name oder E-Mail: Repository ja, Commit nein, mit Anleitung', () => {
+		const git = fakeGit({ ...configured, 'config user.email': { status: 1, stdout: '' } });
+		const result = initGit('/x', git.run);
+		expect(result).toMatchObject({ initialized: true, committed: false });
+		expect(result.reason).toMatch(/git config --global user\.email/);
+		expect(git.calls).not.toContain('add -A');
+	});
+
+	it('in einem bestehenden Repository: nichts anlegen', () => {
+		const git = fakeGit({ 'rev-parse': { stdout: 'true\n' } });
+		expect(initGit('/x', git.run).reason).toMatch(/schon in einem Git-Repository/);
+		expect(git.calls).not.toContain('init --quiet');
 	});
 });
 

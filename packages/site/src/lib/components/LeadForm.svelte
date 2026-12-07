@@ -8,9 +8,12 @@ Schreibe kein eigenes `<form>` und kein eigenes `fetch`.
 <LeadForm funnel="kontakt" submitLabel="Anfrage senden" successMessage="Danke, wir melden uns." />
 ```
 
-Neue Felder trägst du in `dealsystem.config.ts` unter `funnels.<schlüssel>.fields` ein.
+Neue Felder trägst du in `dealsystem.config.ts` unter `funnels.<schlüssel>.fields` ein. Auswahlfelder zeigen
+`label` und senden `value` der Optionen.
 Alle Texte für Besucher (Hinweise, Fehler, Erfolg) folgen der Anrede aus dem CRM (Sie oder Du). Einzelne
-ersetzt `texts`, z. B. `texts={{ privacy: 'Wir nutzen Ihre Angaben nur für Ihre Anfrage. Mehr in der' }}`.
+ersetzt `texts`, z. B. `texts={{ choose: 'Bitte auswählen' }}`.
+Über dem Absenden steht immer der Datenschutz-Hinweis mit Link auf `/datenschutz`; er lässt sich nicht
+abschalten oder ändern.
 Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 -->
 <script lang="ts" module>
@@ -30,8 +33,6 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 		 * das Formular eine Datei (`leadmagnet`), kündigt der Standard sie per E-Mail an.
 		 */
 		successMessage?: string;
-		/** Adresse der Datenschutzerklärung. Standard `/datenschutz`. */
-		privacyHref?: string;
 		/** Eigene Anzeige nach erfolgreichem Versand, statt `successMessage`. */
 		success?: Snippet;
 		/** Wird nach erfolgreichem Versand aufgerufen, z. B. für eine Weiterleitung. */
@@ -59,15 +60,15 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 	import { labelOf, maxLengthOf, type FieldValue } from '../client/validation.js';
 	import { consent } from '../consent/consent.svelte.js';
 	import { getSiteData } from '../internal/siteData.js';
-	import { FORM_TEXTS } from '../texts/form.js';
-	import { fillText, pickTexts } from '../texts/resolve.js';
+	import { normalizeOptions } from '../options.js';
+	import { FORM_TEXTS, PRIVACY_NOTE_HREF, PRIVACY_NOTE_TEXTS } from '../texts/form.js';
+	import { fillText, pickTexts, siteSalutation } from '../texts/resolve.js';
 
 	let {
 		funnel,
 		submitLabel,
 		texts,
 		successMessage,
-		privacyHref = '/datenschutz',
 		success,
 		onsuccess,
 		class: className,
@@ -87,6 +88,8 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 	// Texte in der Anrede der Seite (`texts/form.ts`), einzelne aus `texts`.
 	// svelte-ignore state_referenced_locally
 	const t = pickTexts(FORM_TEXTS, texts);
+	// Fest, nicht über `texts` änderbar.
+	const privacyNote = PRIVACY_NOTE_TEXTS[siteSalutation()].lead;
 	const [requiredBefore, requiredAfter = ''] = t.requiredHint.split('{star}');
 	const fields = client.fields;
 	const hasRequired = fields.some((field) => field.required);
@@ -242,21 +245,21 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 							<legend>
 								{label}{#if field.required}<span aria-hidden="true">&nbsp;*</span>{/if}
 							</legend>
-							{#each field.options ?? [] as option, index (option)}
+							{#each normalizeOptions(field.options) as option, index (option.value)}
 								<div class="ds-form__check">
 									<input
 										id="{id}-{index}"
 										type="checkbox"
 										name={field.name}
-										value={option}
+										value={option.value}
 										aria-invalid={error && index === 0 ? 'true' : undefined}
-										checked={(multis[field.name] ?? []).includes(option)}
+										checked={(multis[field.name] ?? []).includes(option.value)}
 										onchange={(event) => {
-											const rest = (multis[field.name] ?? []).filter((v) => v !== option);
-											multis[field.name] = event.currentTarget.checked ? [...rest, option] : rest;
+											const rest = (multis[field.name] ?? []).filter((v) => v !== option.value);
+											multis[field.name] = event.currentTarget.checked ? [...rest, option.value] : rest;
 										}}
 									/>
-									<label for="{id}-{index}">{option}</label>
+									<label for="{id}-{index}">{option.label}</label>
 								</div>
 							{/each}
 						</fieldset>
@@ -285,8 +288,8 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 								aria-describedby={describedBy}
 							>
 								<option value="">{t.choose}</option>
-								{#each field.options ?? [] as option (option)}
-									<option value={option}>{option}</option>
+								{#each normalizeOptions(field.options) as option (option.value)}
+									<option value={option.value}>{option.label}</option>
 								{/each}
 							</select>
 						{:else}
@@ -328,9 +331,9 @@ Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 
 			<div bind:this={captchaElement} hidden></div>
 
-			<p class="ds-form__privacy">
-				{t.privacy}
-				<a href={privacyHref}>{t.privacyLink}</a>.
+			<p class="ds-form__privacy" data-ds-privacy-note>
+				{privacyNote.before}
+				<a href={PRIVACY_NOTE_HREF}>{privacyNote.link}</a>.
 			</p>
 
 			<div class="ds-form__status" aria-live="polite">

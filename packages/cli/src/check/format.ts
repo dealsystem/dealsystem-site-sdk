@@ -10,7 +10,9 @@ export function formatLocation(f: Pick<Finding, 'file' | 'line'>): string {
 
 /** Eine Zeile je Fund. */
 export function formatFinding(f: Finding): string {
-	const tag = f.severity === 'error' ? 'Fehler' : 'Warnung';
+	// Herabgestuft (`lenient`): beim nächsten Hochladen wieder ein Fehler.
+	const tag =
+		f.severity === 'error' ? 'Fehler' : f.downgraded ? 'Warnung, beim Hochladen ein Fehler' : 'Warnung';
 	return `${formatLocation(f)} – ${f.message} – ${f.fix} [${f.rule}, ${tag}]`;
 }
 
@@ -45,6 +47,7 @@ export function findingToJson(f: Finding): Finding {
 		column: f.column,
 		message: f.message,
 		fix: f.fix,
+		...(f.downgraded ? { downgraded: true as const } : {}),
 	};
 }
 
@@ -55,6 +58,7 @@ export function checkResultToJson(result: CheckResult): CheckResult {
 		stages: [...result.stages],
 		errors: result.errors.map(findingToJson),
 		warnings: result.warnings.map(findingToJson),
+		...(result.pages ? { pages: result.pages.map((p) => ({ ...p })) } : {}),
 	};
 }
 
@@ -75,6 +79,7 @@ export interface BuildReportCheck {
 /**
  * `check`-Teil von `POST /api/internal/self-site/build/{versionId}/report`. Mehrere Läufe (Quelle vor dem
  * Build, Ausgabe danach) werden zusammengeführt. Höchstens `limit` Funde je Liste (Core kappt bei 200).
+ * `downgraded` geht nicht mit: Der Core nimmt je Fund nur diese fünf Felder an.
  */
 export function toBuildReportCheck(results: CheckResult[], limit = 200): BuildReportCheck {
 	const pick = (f: Finding): BuildReportFinding => ({

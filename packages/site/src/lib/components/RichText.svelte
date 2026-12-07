@@ -44,7 +44,9 @@ Für ein Richtext-Feld eines CMS-Eintrags:
 				help?: string;
 				/** Der Kunde darf den Text im CRM nicht leeren. */
 				required?: boolean;
-				/** Frühere Schlüssel dieses Textes. */
+				/** Früherer Schlüssel (oder Liste), wenn du `key` umbenennst: Der Text aus dem CRM wandert mit. */
+				renamedFrom?: string | readonly string[];
+				/** @deprecated Heißt jetzt `renamedFrom`. Frühere Schlüssel, wirkt wie `renamedFrom`. */
 				aliases?: readonly string[];
 				content?: undefined;
 		  }
@@ -59,7 +61,7 @@ Für ein Richtext-Feld eines CMS-Eintrags:
 <script lang="ts">
 	import { getSiteData } from '../internal/siteData.js';
 	import { plainParagraphs } from '../richtext/escape.js';
-	import { resolveTextSlot } from '../slots.js';
+	import { resolveTextSlot, slotAliases } from '../slots.js';
 
 	let props: RichTextProps = $props();
 
@@ -71,7 +73,7 @@ Für ein Richtext-Feld eines CMS-Eintrags:
 		const prepared = site.richtext[props.key];
 		if (prepared !== undefined) return prepared;
 		// Der Build kennt den Slot nicht (Schlüssel nicht als feste Zeichenkette).
-		const override = resolveTextSlot(site.slots, props.key, props.aliases);
+		const override = resolveTextSlot(site.slots, props.key, slotAliases(props.renamedFrom, props.aliases));
 		return override ?? plainParagraphs(props.default);
 	});
 </script>

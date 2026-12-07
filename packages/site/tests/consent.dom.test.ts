@@ -20,7 +20,8 @@ const fetchSpy = vi.fn();
 function externalRequests(): string[] {
 	const urls: string[] = [];
 	for (const element of document.querySelectorAll(
-		'script[src], iframe[src], img[src], link[href], video[src], source[src]',
+		// `rel="canonical"` lädt nichts, es nennt nur die Adresse der Seite.
+		'script[src], iframe[src], img[src], link[href]:not([rel="canonical"]), video[src], source[src]',
 	)) {
 		const url = element.getAttribute('src') ?? element.getAttribute('href') ?? '';
 		if (/^(https?:)?\/\//.test(url)) urls.push(url);

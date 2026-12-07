@@ -29,8 +29,9 @@ const SLOTS: ContentSlotDef[] = [
 ];
 
 const manifest = (patch: Partial<NonNullable<SiteManifest['contentPatch']>> = {}): SiteManifest => ({
-	manifestVersion: 1,
+	manifestVersion: 2,
 	sdkVersion: '0.1.0',
+	reads: { snapshot: [1] },
 	siteId: 's1',
 	routes: ['/'],
 	slots: SLOTS,

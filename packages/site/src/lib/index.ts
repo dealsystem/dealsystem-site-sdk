@@ -33,6 +33,7 @@ export type { EmbedTexts, MapEmbedTexts, MediaVideoTexts } from './texts/embeds.
 export type { CollectionListTexts } from './texts/list.js';
 export type { ExternalScriptAttrs } from './client/externalScript.js';
 export { loadCollection, loadEntry, type LoadedCollection } from './client/collections.js';
+export { normalizeOptions, optionLabel } from './options.js';
 export { getCampaignParam } from './client/attribution.js';
 export {
 	createLeadClient,
@@ -88,10 +89,13 @@ export type {
 	EntryData,
 	EntryMedia,
 	ExternalKey,
+	FieldOption,
+	FieldOptionObject,
 	FunnelKey,
 	LeadValues,
 	MediaRef,
 	MediaVariant,
+	RenamedFrom,
 	SafeHtml,
 	SlotKey,
 } from './types.js';

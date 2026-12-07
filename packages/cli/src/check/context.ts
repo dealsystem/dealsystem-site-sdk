@@ -3,7 +3,7 @@
 import { buildCspDirectives, type ResolvedExternal } from '@dealsystem/site/config';
 import { readSiteConfig, SITE_CONFIG_FILE, type SiteConfigResult } from '../project/siteConfig.js';
 import { codeWithoutComments, isScriptFile, isSvelteFile } from './util/code.js';
-import { parseHtml, type HtmlDoc } from './util/html.js';
+import { ancestors, parseHtml, textContent, type HtmlDoc } from './util/html.js';
 import { LineIndex } from './util/lines.js';
 import { parseModule, type ParsedModule } from './util/literal.js';
 import { parseSvelte, type ParsedSvelte } from './util/svelte.js';
@@ -185,6 +185,7 @@ export class SourceContext extends BaseContext {
 
 export class OutputContext extends BaseContext {
 	private readonly docs = new Map<string, HtmlDoc>();
+	private readonly metas = new Map<string, { title: string; description: string }>();
 
 	/**
 	 * Deklaration für die erwartete CSP: aus `options.external` (Build-Host, aus dem Manifest) oder aus der Quelle
@@ -210,6 +211,30 @@ export class OutputContext extends BaseContext {
 			this.docs.set(path, doc);
 		}
 		return doc;
+	}
+
+	/**
+	 * Titel und Beschreibung einer Seite, so wie Suchmaschinen sie lesen: `<title>` außerhalb von SVG mit
+	 * zusammengefasstem Leerraum, `<meta name="description">` getrimmt; leer, wenn sie fehlen. Eine Quelle für
+	 * A11Y-008 und `pages` im Ergebnis.
+	 */
+	pageMeta(path: string): { title: string; description: string } {
+		let meta = this.metas.get(path);
+		if (!meta) {
+			const doc = this.html(path);
+			const titleEl = doc.elements.find(
+				(e) => e.tag === 'title' && !ancestors(e).some((a) => a.tag === 'svg'),
+			);
+			const desc = doc.elements.find(
+				(e) => e.tag === 'meta' && (e.attrs.name ?? '').toLowerCase() === 'description',
+			);
+			meta = {
+				title: titleEl ? textContent(titleEl).replace(/\s+/g, ' ').trim() : '',
+				description: (desc?.attrs.content ?? '').replace(/\s+/g, ' ').trim(),
+			};
+			this.metas.set(path, meta);
+		}
+		return meta;
 	}
 
 	/** Alle HTML-Seiten der Ausgabe. */

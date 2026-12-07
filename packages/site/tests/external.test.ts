@@ -311,7 +311,7 @@ describe('Manifest', () => {
 			[],
 			['/'],
 		);
-		expect(manifest.manifestVersion).toBe(1);
+		expect(manifest.manifestVersion).toBe(2);
 		expect(manifest.external.map((e) => e.id)).toEqual(['chat', 'video']);
 		expect(manifest.external[0]).toEqual({
 			id: 'chat',

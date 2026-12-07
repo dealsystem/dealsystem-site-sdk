@@ -83,7 +83,9 @@ Für `connect-src` in der Content-Security-Policy von `svelte.config.js`:
 die Adresse, unter der die Seite ihre Formulare an DealSystem schickt. Der
 Server, der die Seite erzeugt, nennt sie in `PUBLIC_DEALSYSTEM_API`; ohne
 Angabe gilt die Adresse von DealSystem. So passt die Seite auch dann, wenn
-sie für eine Test-Umgebung erzeugt wird.
+sie für eine Test-Umgebung erzeugt wird. Ist `PUBLIC_DEALSYSTEM_API` ein Pfad
+derselben Seite (`/_ds/api`), ist das Ergebnis `self`: Die CSP erlaubt die
+eigene Seite ohnehin.
 
 ```ts
 // svelte.config.js
@@ -130,6 +132,8 @@ interface FunnelDef {
 	crm?: FunnelCrmConfig;
 	/** Datei, die das Formular verspricht. `<LeadForm>` kündigt sie nach dem Absenden an. */
 	leadmagnet?: FunnelLeadmagnetConfig;
+	/** Frühere Schlüssel dieses Formulars. Einstellungen und Zuordnungen im CRM wandern mit. */
+	renamedFrom?: RenamedFrom;
 }
 ```
 
@@ -145,8 +149,10 @@ interface FunnelFieldDef {
 	/** Sichtbare Beschriftung. Fehlt sie, wird der Name verwendet. */
 	label?: string;
 	required?: boolean;
-	/** Auswahlwerte für `select` und `multiselect`. */
-	options?: readonly string[];
+	/** Auswahlwerte für `select` und `multiselect`: `'Wohnung'` oder `{ value: 'wohnung', label: 'Wohnung' }`. */
+	options?: readonly FieldOption[];
+	/** Frühere Namen dieses Feldes. Die Zuordnung im CRM wandert mit. */
+	renamedFrom?: RenamedFrom;
 	/** Ordnet das Feld einem Kontaktfeld im CRM zu. */
 	standardField?: StandardFieldKey;
 	placeholder?: string;
@@ -254,6 +260,8 @@ interface BookingDef {
 	 * aktive Terminart so heißt; sonst wählt der Kunde sie im CRM. Nie erfinden: nur einen Slug, den es gibt.
 	 */
 	eventType?: string;
+	/** Frühere Schlüssel dieser Buchung. Die Zuordnung im CRM wandert mit. */
+	renamedFrom?: RenamedFrom;
 }
 ```
 
@@ -273,6 +281,8 @@ interface CollectionDef {
 	/** Feld, aus dem das CMS den Slug vorschlägt. Standard: das erste Textfeld. */
 	slugFrom?: string;
 	fields: readonly CollectionFieldDef[];
+	/** Frühere Schlüssel dieser Sammlung. Die Einträge im CRM wandern mit. */
+	renamedFrom?: RenamedFrom;
 }
 ```
 
@@ -286,8 +296,11 @@ interface CollectionFieldDef {
 	type: CollectionFieldType;
 	label?: string;
 	required?: boolean;
-	options?: readonly string[];
+	/** Auswahlwerte für `select` und `multiselect`: `'Verfügbar'` oder `{ value: 'verfuegbar', label: 'Verfügbar' }`. */
+	options?: readonly FieldOption[];
 	maxItems?: number;
+	/** Frühere Namen dieses Feldes. Die Werte der Einträge wandern mit. */
+	renamedFrom?: RenamedFrom;
 }
 ```
 

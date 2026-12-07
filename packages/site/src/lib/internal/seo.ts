@@ -41,6 +41,16 @@ export function seoRouteKey(routeId: string | null | undefined): string | null {
 	return `/${segments.join('/')}`;
 }
 
+/**
+ * Vollständige Adresse einer Seite aus der Adresse der Website (`PUBLIC_DEALSYSTEM_SITE_URL`, ohne `/` am Ende) und
+ * dem Pfad, ohne Abfrage und Anker. Gilt für `og:url` (`<Seo>`) und `<link rel="canonical">` (`<SiteHead>`), damit
+ * beide gleich lauten. `null`, wenn die Adresse der Website unbekannt ist.
+ */
+export function pageUrl(siteUrl: string, path: string | null | undefined): string | null {
+	if (!siteUrl || typeof path !== 'string' || !path.startsWith('/')) return null;
+	return `${siteUrl}${path.replace(/[?#].*$/, '')}`;
+}
+
 function absolute(url: string, siteUrl: string): string {
 	return siteUrl && url.startsWith('/') && !url.startsWith('//') ? `${siteUrl}${url}` : url;
 }
@@ -85,7 +95,7 @@ export function resolveSeo(
 		title: filled(page?.title) ?? filled(own.title) ?? filled(defaults.title) ?? filled(data.site.name) ?? '',
 		description: filled(page?.description) ?? filled(own.description) ?? filled(defaults.description),
 		image: crmImage(page?.image) ?? ownImage(own, siteUrl) ?? crmImage(defaults.image),
-		url: siteUrl && path ? `${siteUrl}${path}` : null,
+		url: pageUrl(siteUrl, path),
 	};
 }
 

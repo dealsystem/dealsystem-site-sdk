@@ -63,8 +63,6 @@ export interface BookerTexts {
 	qualifying: string;
 	toTimes: string;
 	checking: string;
-	privacy: string;
-	privacyLink: string;
 	notBooked: string;
 	captchaRunning: string;
 	sendingLive: string;
@@ -148,7 +146,6 @@ const SAME = {
 	choose: 'Bitte wählen',
 	qualifying: 'Wird geprüft …',
 	toTimes: 'Weiter zur Terminwahl',
-	privacyLink: 'Datenschutzerklärung',
 	notBooked: 'Der Termin wurde nicht gebucht.',
 	bookedLive: 'Termin gebucht: {when}.',
 	dryRunLive: 'Vorschau: Termin am {when} geprüft, nicht gebucht.',
@@ -175,7 +172,6 @@ export const BOOKER_TEXTS: Readonly<Record<Anrede, BookerTexts>> = {
 		zoneDiffers: 'Zeiten in Ihrer Zeitzone: {zone}. Der Kalender des Anbieters führt {calendarZone}.',
 		yourDetails: 'Ihre Angaben: {details}',
 		checking: 'Ihre Angaben werden geprüft.',
-		privacy: 'Ihre Angaben verwenden wir, um den Termin zu vereinbaren. Mehr dazu in der',
 		captchaRunning: 'Die Sicherheitsprüfung läuft. Ihr Termin wird gleich gebucht.',
 		sendingLive: 'Ihr Termin wird gebucht.',
 		confirmationMail:
@@ -214,7 +210,6 @@ export const BOOKER_TEXTS: Readonly<Record<Anrede, BookerTexts>> = {
 		zoneDiffers: 'Zeiten in deiner Zeitzone: {zone}. Der Kalender des Anbieters führt {calendarZone}.',
 		yourDetails: 'Deine Angaben: {details}',
 		checking: 'Deine Angaben werden geprüft.',
-		privacy: 'Deine Angaben verwenden wir, um den Termin zu vereinbaren. Mehr dazu in der',
 		captchaRunning: 'Die Sicherheitsprüfung läuft. Dein Termin wird gleich gebucht.',
 		sendingLive: 'Dein Termin wird gebucht.',
 		confirmationMail:

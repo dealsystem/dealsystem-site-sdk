@@ -557,7 +557,85 @@ const qua011 = sourceRule('QUA-011', (ctx) => {
 	return out;
 });
 
+// ------------------------------------------------------------------ QUA-012
+
+/**
+ * Wörter, die nach einer Zahl klingen. Ein Wortteil trifft, wenn er genau so heißt (`preis`, „Anzahl Zimmer“) oder
+ * mit einem Wort aus `NUMBER_HEADS` endet (deutsches Kompositum: „Kaufpreis“, „Wohnfläche“, „Kaltmiete“,
+ * „Zimmeranzahl“). Am Anfang zählt es nicht: „Preisinfo“ ist ein Text, „Badezimmer“ eine Beschreibung.
+ */
+const NUMBER_WORDS: ReadonlySet<string> = new Set([
+	'preis',
+	'kaufpreis',
+	'miete',
+	'zimmer',
+	'flaeche',
+	'wohnflaeche',
+	'grundstueck',
+	'baujahr',
+	'etage',
+	'anzahl',
+	'qm',
+	'm2',
+]);
+const NUMBER_HEADS: readonly string[] = ['preis', 'miete', 'flaeche', 'anzahl', 'baujahr'];
+/** Ein Wortteil wie „Hinweis“ oder „Text“ zeigt: Hier steht bewusst Text („Preis-Hinweis“, „Preis auf Anfrage“). */
+const TEXT_WORDS: ReadonlySet<string> = new Set([
+	'text',
+	'freitext',
+	'info',
+	'infos',
+	'hinweis',
+	'hinweise',
+	'beschreibung',
+	'notiz',
+	'bemerkung',
+	'anmerkung',
+	'kommentar',
+	'details',
+	'zusatz',
+	'anfrage',
+]);
+
+/** Wortteile in Kleinbuchstaben, Umlaute ausgeschrieben: `kaufPreis` → `kauf`, `preis`; „Wohnfläche (m²)“ → `wohnflaeche`, `m`. */
+function wordParts(text: string): string[] {
+	return text
+		.replace(/([a-zäöüß])([A-ZÄÖÜ])/g, '$1 $2')
+		.toLowerCase()
+		.replace(/[äöüß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[c] ?? c)
+		.split(/[^a-z0-9]+/)
+		.filter(Boolean);
+}
+
+function soundsLikeNumber(name: string, label: string | null): boolean {
+	const parts = [...wordParts(name), ...wordParts(label ?? '')];
+	if (parts.some((p) => TEXT_WORDS.has(p))) return false;
+	return parts.some(
+		(p) => NUMBER_WORDS.has(p) || NUMBER_HEADS.some((head) => p.length > head.length && p.endsWith(head)),
+	);
+}
+
+const qua012 = sourceRule('QUA-012', (ctx) => {
+	const config = ctx.siteConfig();
+	const mod = ctx.module(SITE_CONFIG_FILE);
+	const out: RawFinding[] = [];
+	for (const collection of config.data?.collections ?? []) {
+		(collection.fields ?? []).forEach((field, i) => {
+			if (field.type !== 'text' || !soundsLikeNumber(field.name, field.label)) return;
+			const label = field.label || field.name;
+			out.push({
+				file: SITE_CONFIG_FILE,
+				line: mod ? findPathLine(mod, `collections.${collection.key}.fields[${i}]`) : null,
+				message: `Das Feld "${label}" der Sammlung "${collection.key}" hat den Typ \`text\`, klingt aber nach einer Zahl.`,
+				fix: `Nutze \`type: 'number'\`, sonst lässt sich nicht nach ${label} sortieren oder filtern. Einheit und Tausenderpunkte gehören in die Ausgabe, nicht in den Wert.`,
+			});
+		});
+	}
+	return out;
+});
+
 export const qualitySourceRules: SourceRule[] = [
+	qua012,
 	qua011,
 	qua010,
 	qua008,

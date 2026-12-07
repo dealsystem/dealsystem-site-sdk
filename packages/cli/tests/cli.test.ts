@@ -1326,3 +1326,371 @@ describe('dev: Vertrag Stand 4 (Formular aus der Konfiguration, label, Link)', (
 		expect(out).toContain('im CRM unter Eigene Website → Formulare, Abschnitt Testläufe');
 	});
 });
+
+describe('Kanal Core → CLI (Versions-Header, Hinweise, client_outdated)', () => {
+	beforeEach(loggedIn);
+	const cliPkgVersion = (): string =>
+		(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string })
+			.version;
+	const encode = (v: unknown): string => Buffer.from(JSON.stringify(v), 'utf8').toString('base64url');
+
+	it('schickt X-Dealsystem-Cli an jede API-Anfrage, X-Dealsystem-Sdk nur mit installiertem SDK, nichts an den Speicher', async () => {
+		await runCli(io, 'status');
+		const api = server.requests.filter((q) => q.path.startsWith('/api/v1/'));
+		expect(api.length).toBeGreaterThan(0);
+		for (const q of api) {
+			expect(q.headers['x-dealsystem-cli']).toBe(cliPkgVersion());
+			expect(q.headers['x-dealsystem-sdk']).toBeUndefined();
+		}
+
+		materializeSdk(project, '1.2.3', 'Block');
+		server.requests.length = 0;
+		await runCli(io, 'deploy', '--json');
+		const upload = server.requests.find((q) => q.method === 'PUT');
+		expect(upload?.headers['x-dealsystem-cli']).toBeUndefined();
+		expect(upload?.headers['x-dealsystem-sdk']).toBeUndefined();
+		const prepared = server.requests.find((q) => q.path.endsWith('/versions') && q.method === 'POST');
+		expect(prepared?.headers['x-dealsystem-sdk']).toBe('1.2.3');
+	});
+
+	it('gibt Hinweise des Core aus: Text am Ende, --json als notices (sonst leere Liste)', async () => {
+		const none = await runCli(io, 'status', '--json');
+		expect(none.json.notices).toEqual([]);
+		expect(none.json.cliVersion).toBe(cliPkgVersion());
+
+		server.state.noticesHeader = encode([
+			{
+				level: 'warning',
+				code: 'cli_old_soon',
+				message: 'Diese CLI wird bald nicht mehr unterstützt.',
+				fix: 'npx dealsystem@latest upgrade',
+			},
+			{ level: 'info', code: 'news', message: 'Neu: Sammlungsbilder mit Alternativtext.' },
+			{ level: 'info', code: 'kaputt' },
+		]);
+		const json = await runCli(io, 'status', '--json');
+		expect(json.json.notices).toEqual([
+			{
+				level: 'warning',
+				code: 'cli_old_soon',
+				message: 'Diese CLI wird bald nicht mehr unterstützt.',
+				fix: 'npx dealsystem@latest upgrade',
+			},
+			{ level: 'info', code: 'news', message: 'Neu: Sammlungsbilder mit Alternativtext.' },
+		]);
+		const text = await runCli(io, 'status');
+		expect(text.stdout).toContain(
+			'Warnung von DealSystem: Diese CLI wird bald nicht mehr unterstützt. – npx dealsystem@latest upgrade [cli_old_soon]',
+		);
+		// Jede Antwort trägt den Header; derselbe Hinweis erscheint trotzdem nur einmal.
+		expect(text.stdout.match(/cli_old_soon/g)).toHaveLength(1);
+	});
+
+	it('kaputter Header: keine Hinweise, kein Fehler', async () => {
+		for (const header of [
+			'%%%',
+			encode({ not: 'a list' }),
+			Buffer.from('{kein json').toString('base64url'),
+		]) {
+			server.state.noticesHeader = header;
+			const r = await runCli(io, 'status', '--json');
+			expect(r.code).toBe(0);
+			expect(r.json.notices).toEqual([]);
+		}
+	});
+
+	it('client_outdated am Code erkannt (nicht am Status): Upgrade-Anweisung, Hinweise auch im Fehler', async () => {
+		server.state.noticesHeader = encode([{ level: 'warning', code: 'cli_outdated', message: 'CLI zu alt.' }]);
+		server.state.forcedApiError = {
+			status: 400,
+			body: { error: 'client_outdated', message: 'CLI below minimum', status: 400 },
+		};
+		const r = await runCli(io, 'status', '--json');
+		expect(r.code).toBe(4);
+		expect(r.json.error.code).toBe('client_outdated');
+		expect(r.json.error.message).toContain('Diese CLI ist zu alt');
+		expect(r.json.error.fix).toBe('Aktualisiere: `npx dealsystem@latest upgrade`');
+		expect(r.json.notices).toEqual([{ level: 'warning', code: 'cli_outdated', message: 'CLI zu alt.' }]);
+		const text = await runCli(io, 'status');
+		expect(text.stderr).toContain('npx dealsystem@latest upgrade');
+		expect(text.stderr).toContain('Warnung von DealSystem: CLI zu alt.');
+	});
+
+	it('ein fix des Servers schlägt die eigene Tabelle', async () => {
+		server.state.forcedApiError = {
+			status: 403,
+			body: {
+				error: 'Forbidden',
+				code: 'forbidden',
+				message: 'Nein.',
+				status: 403,
+				fix: 'Frag Anna aus dem Büro.',
+			},
+		};
+		const r = await runCli(io, 'status', '--json');
+		expect(r.json.error).toMatchObject({ code: 'forbidden', fix: 'Frag Anna aus dem Büro.' });
+		server.state.forcedApiError = {
+			status: 403,
+			body: { error: 'Forbidden', code: 'forbidden', message: 'Nein.' },
+		};
+		expect((await runCli(io, 'status', '--json')).json.error.fix).toContain('Bitte einen Admin');
+	});
+
+	it('--version --json hat cliVersion und notices', async () => {
+		const r = await runCli(io, '--version', '--json');
+		expect(r.json).toMatchObject({ ok: true, command: 'version', cliVersion: cliPkgVersion(), notices: [] });
+	});
+});
+
+describe('Stand der Seite in deploy und status', () => {
+	beforeEach(loggedIn);
+
+	it('deploy --json: site mit status, live, liveVersion, legalMissing, publicUrl (vom Core)', async () => {
+		server.state.publicUrl = 'https://kunde.de';
+		const r = await runCli(io, 'deploy', '--json');
+		expect(r.code).toBe(0);
+		expect(r.json.data.site).toEqual({
+			status: 'active',
+			live: false,
+			liveVersion: null,
+			legalMissing: [],
+			publicUrl: 'https://kunde.de',
+		});
+		const text = await runCli(io, 'deploy');
+		expect(text.stdout).toContain(
+			'Noch nichts live. Nach dem Veröffentlichen erreichbar unter https://kunde.de.',
+		);
+		// Vollständige Rechtstexte: kein Wort darüber.
+		expect(text.stdout).not.toContain('Rechtstexte');
+	});
+
+	it('nennt fehlende Rechtstexte nur, wenn welche fehlen; älterer Core ohne publicUrl: Standard-Host', async () => {
+		server.state.legalMissing = ['privacyHtml'];
+		const r = await runCli(io, 'deploy', '--json');
+		expect(r.json.data.site).toMatchObject({
+			legalMissing: ['privacyHtml'],
+			publicUrl: 'https://muster.sites.example',
+		});
+		const text = await runCli(io, 'deploy');
+		expect(text.stdout).toContain('Rechtstexte im CRM: es fehlen Datenschutzerklärung.');
+	});
+
+	it('deploy --publish --confirm: site zeigt die Live-Version', async () => {
+		const r = await runCli(io, 'deploy', '--publish', '--confirm', '--json');
+		expect(r.json.data.site).toMatchObject({ live: true, liveVersion: 1, legalMissing: [] });
+	});
+
+	it('status --json: site mit denselben Feldern, publicUrl als Adresse', async () => {
+		await runCli(io, 'deploy', '--publish', '--confirm');
+		server.state.publicUrl = 'https://kunde.de';
+		const r = await runCli(io, 'status', '--json');
+		expect(r.json.data.site).toMatchObject({
+			id: SITE_ID,
+			status: 'active',
+			live: true,
+			liveVersion: 1,
+			liveVersionId: 'v1',
+			legalMissing: [],
+			publicUrl: 'https://kunde.de',
+		});
+		expect((await runCli(io, 'status')).stdout).toContain('Adresse: https://kunde.de');
+	});
+
+	it('deploy nennt Dateien im Projektordner, die nicht hochgeladen werden', async () => {
+		writeFileSync(join(project, 'notizen.txt'), 'privat');
+		const r = await runCli(io, 'deploy', '--json');
+		expect(r.json.data.notUploadedRootFiles).toEqual(['notizen.txt']);
+		expect(r.json.data.uploadList).toBe('builtin');
+		const text = await runCli(io, 'deploy');
+		expect(text.stdout).toContain(
+			'Hinweis: Nicht hochgeladen, weil sie direkt im Projektordner liegen: notizen.txt.',
+		);
+	});
+});
+
+describe('sync: Umbenennen mit renamedFrom', () => {
+	beforeEach(loggedIn);
+
+	it('empfiehlt renamedFrom statt neu anlegen und sagt, dass die Daten im CRM bleiben', async () => {
+		server.state.content = {
+			...(server.state.content as object),
+			funnels: [{ key: 'anfrage', active: true }],
+			collections: { objekte: { source: 'cms', schemaHash: 'h', entries: [] } },
+		};
+		const r = await runCli(io, 'sync', '--json');
+		const byKey = Object.fromEntries(
+			r.json.data.drift.map((d: { kind: string; key: string; message: string; fix: string }) => [
+				`${d.kind}:${d.key}`,
+				d,
+			]),
+		);
+		expect(byKey['funnel:anfrage'].fix).toContain("renamedFrom: 'anfrage'");
+		expect(byKey['funnel:anfrage'].message).toContain('bleiben im CRM erhalten');
+		expect(byKey['collection:objekte'].fix).toContain("renamedFrom: 'objekte'");
+		expect(byKey['collection:objekte'].message).toContain('bleiben im CRM erhalten');
+		expect(byKey['slot:crm.nur.hier'].fix).toContain('renamedFrom="crm.nur.hier"');
+		expect(JSON.stringify(r.json.data.drift)).not.toContain('aliases');
+	});
+
+	it('ein per renamedFrom umbenannter Schlüssel ist keine Abweichung', async () => {
+		const config = readFileSync(join(project, 'dealsystem.config.ts'), 'utf8')
+			.replace('angebote: {', "angebote: {\n\t\t\trenamedFrom: 'objekte',")
+			.replace('kontakt: {', "kontakt: {\n\t\t\trenamedFrom: 'anfrage',");
+		writeFileSync(join(project, 'dealsystem.config.ts'), config);
+		server.state.content = {
+			...(server.state.content as object),
+			funnels: [{ key: 'anfrage', active: true }],
+			collections: { objekte: { source: 'cms', schemaHash: 'h', entries: [] } },
+		};
+		const r = await runCli(io, 'sync', '--json');
+		expect(r.json.data.drift.map((d: { kind: string; key: string }) => `${d.kind}:${d.key}`)).toEqual([
+			'slot:crm.nur.hier',
+		]);
+	});
+});
+
+describe('upgrade', () => {
+	/** Pakete im Projekt, wie npm sie installiert; die CLI mit `bin`. */
+	const installPackages = (site: string, cli: string, notes = true): void => {
+		materializeSdk(project, site, 'Block');
+		if (notes)
+			writeFileSync(join(project, 'node_modules/@dealsystem/site/docs/upgrade.md'), '# Aktualisieren\n');
+		const cliDir = join(project, 'node_modules/dealsystem');
+		mkdirSync(join(cliDir, 'dist'), { recursive: true });
+		writeFileSync(
+			join(cliDir, 'package.json'),
+			JSON.stringify({ name: 'dealsystem', version: cli, bin: { dealsystem: './dist/bin.js' } }),
+		);
+		writeFileSync(join(cliDir, 'dist/bin.js'), '// neue CLI');
+	};
+	const answer = (command: string, data: unknown, ok = true): string =>
+		`Fortschritt …\n${JSON.stringify({ ok, command, cliVersion: '2.0.0', data, notices: [] })}`;
+	const passedCheck = { passed: true, ruleSetVersion: '4', stages: ['source'], errors: [], warnings: [] };
+
+	/** Ersetzt `io.run`: npm installiert (Pakete schreiben), die neue CLI antwortet der Reihe nach. */
+	const fakeProcesses = (
+		children: { exitCode: number; output: string }[],
+		install: { exitCode: number; output: string } = { exitCode: 0, output: 'added 2 packages' },
+	): { command: string; args: string[] }[] => {
+		const calls: { command: string; args: string[] }[] = [];
+		io.run = async (command, args) => {
+			calls.push({ command, args });
+			if (calls.length === 1) {
+				if (install.exitCode === 0) installPackages('2.0.0', '2.0.0');
+				return install;
+			}
+			return children.shift() ?? { exitCode: 1, output: '' };
+		};
+		return calls;
+	};
+
+	it('installiert die neuesten Pakete und ruft die neu installierte CLI mit sync --fix-config und check auf', async () => {
+		installPackages('1.0.0', '1.0.0', false);
+		const calls = fakeProcesses([
+			{ exitCode: 0, output: answer('sync', { fixedConfig: ['svelte.config.js'] }) },
+			{ exitCode: 0, output: answer('check', passedCheck) },
+		]);
+		const r = await runCli(io, 'upgrade', '--json');
+		expect(r.code).toBe(0);
+		expect(calls[0]!.args.slice(-5)).toEqual([
+			'install',
+			'--no-audit',
+			'--no-fund',
+			'@dealsystem/site@latest',
+			'dealsystem@latest',
+		]);
+		const bin = join(project, 'node_modules/dealsystem/dist/bin.js');
+		expect(calls[1]).toEqual({
+			command: process.execPath,
+			args: [bin, 'sync', '--fix-config', '--json', '--quiet', '--dir', project],
+		});
+		expect(calls[2]!.args.slice(0, 2)).toEqual([bin, 'check']);
+		expect(r.json.data).toMatchObject({
+			tag: 'latest',
+			before: { site: '1.0.0', cli: '1.0.0' },
+			after: { site: '2.0.0', cli: '2.0.0' },
+			install: { ok: true },
+			upgradeNotes: { path: 'node_modules/@dealsystem/site/docs/upgrade.md', exists: true },
+			sync: { exitCode: 0, offline: false },
+			check: { exitCode: 0, passed: true },
+		});
+		// Die API ruft upgrade selbst nie auf.
+		expect(server.requests).toHaveLength(0);
+		const text = await (async () => {
+			installPackages('1.0.0', '1.0.0');
+			fakeProcesses([
+				{ exitCode: 0, output: answer('sync', { fixedConfig: [] }) },
+				{ exitCode: 0, output: answer('check', passedCheck) },
+			]);
+			return runCli(io, 'upgrade');
+		})();
+		expect(text.stdout).toContain('@dealsystem/site 1.0.0 → 2.0.0');
+		expect(text.stdout).toContain(
+			'Neue Hauptversion des SDK: Lies zuerst node_modules/@dealsystem/site/docs/upgrade.md',
+		);
+	});
+
+	it('--tag next für Vorabversionen; ungültiger Tag ist ein Aufruffehler', async () => {
+		installPackages('1.0.0', '1.0.0');
+		const calls = fakeProcesses([
+			{ exitCode: 0, output: answer('sync', {}) },
+			{ exitCode: 0, output: answer('check', passedCheck) },
+		]);
+		await runCli(io, 'upgrade', '--tag', 'next', '--json');
+		expect(calls[0]!.args.slice(-2)).toEqual(['@dealsystem/site@next', 'dealsystem@next']);
+		const bad = await runCli(io, 'upgrade', '--tag', 'x; rm -rf /', '--json');
+		expect(bad.code).toBe(2);
+		expect(bad.json.error.code).toBe('invalid_arguments');
+	});
+
+	it('ohne Anmeldung: sync läuft offline; Fehler im check ergeben Exit-Code 1 mit den Funden', async () => {
+		installPackages('1.0.0', '1.0.0');
+		const failing = {
+			...passedCheck,
+			passed: false,
+			errors: [
+				{
+					rule: 'STR-008',
+					severity: 'error',
+					file: 'svelte.config.js',
+					line: 3,
+					column: 1,
+					message: 'Alt.',
+					fix: 'Neu.',
+				},
+			],
+		};
+		const calls = fakeProcesses([
+			{
+				exitCode: 3,
+				output: JSON.stringify({
+					ok: false,
+					command: 'sync',
+					error: { code: 'not_logged_in', message: 'x', fix: 'y' },
+				}),
+			},
+			{ exitCode: 0, output: answer('sync', {}) },
+			{ exitCode: 1, output: answer('check', failing, false) },
+		]);
+		const r = await runCli(io, 'upgrade');
+		expect(r.code).toBe(1);
+		expect(calls[2]!.args).toContain('--offline');
+		expect(r.stdout).toContain('sync --fix-config --offline (nicht angemeldet oder kein Netz): ok');
+		expect(r.stdout).toContain('svelte.config.js:3 – Alt. – Neu. [STR-008, Fehler]');
+		expect(r.stdout).toContain('Behebe die Fehler');
+	});
+
+	it('npm install scheitert: nichts weiter, Log als fremder Text', async () => {
+		installPackages('1.0.0', '1.0.0');
+		const calls = fakeProcesses([], { exitCode: 1, output: 'npm ERR! network' });
+		const r = await runCli(io, 'upgrade', '--json');
+		expect(r.code).toBe(1);
+		expect(calls).toHaveLength(1);
+		expect(r.json.data).toMatchObject({
+			install: { ok: false, exitCode: 1 },
+			sync: null,
+			check: null,
+			untrustedLog: 'npm ERR! network',
+		});
+	});
+});

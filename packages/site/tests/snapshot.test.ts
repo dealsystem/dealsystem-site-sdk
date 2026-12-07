@@ -164,3 +164,19 @@ describe('Slots auflösen', () => {
 		expect(resolveTextSlot({}, 'constructor')).toBeNull();
 	});
 });
+
+describe('snapshotVersion', () => {
+	it('liest Fassung 1 und alte Kopien ohne Angabe', () => {
+		expect(normalizeSnapshot({ snapshotVersion: 1 }).snapshotVersion).toBe(1);
+		expect(normalizeSnapshot({ site: { name: 'Alt' } }).site.name).toBe('Alt');
+		expect(normalizeSnapshot({ snapshotVersion: null }).snapshotVersion).toBe(1);
+	});
+
+	it('bricht bei einer unbekannten Fassung laut ab, mit Hinweis zum Aktualisieren', () => {
+		for (const version of [2, 0, '1', 'zwei']) {
+			expect(() => normalizeSnapshot({ snapshotVersion: version }), String(version)).toThrow(
+				`Dieser Stand des SDK kennt den Inhalts-Schnappschuss nicht (Fassung ${version}). Aktualisiere: npx dealsystem@latest upgrade`,
+			);
+		}
+	});
+});

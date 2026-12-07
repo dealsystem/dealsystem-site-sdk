@@ -135,6 +135,80 @@ describe('Aufbau', () => {
 	});
 });
 
+describe('Auswahl mit { value, label }', () => {
+	it('zeigt die Beschriftung und sendet den Wert, auch gemischt mit der Kurzform', async () => {
+		const { user } = setup({
+			funnels: {
+				kontakt: {
+					label: 'Kontakt',
+					active: true,
+					fields: [
+						{ name: 'email', type: 'email', label: 'E-Mail', standardField: 'email', required: true },
+						{
+							name: 'art',
+							type: 'select',
+							label: 'Objektart',
+							options: [{ value: 'efh', label: 'Einfamilienhaus' }, 'Wohnung'],
+						},
+						{
+							name: 'themen',
+							type: 'multiselect',
+							label: 'Themen',
+							options: [
+								{ value: 'verkauf', label: 'Verkauf' },
+								{ value: 'bewertung', label: 'Bewertung' },
+							],
+						},
+					],
+				},
+			},
+		});
+		const select = screen.getByLabelText('Objektart');
+		expect([...select.querySelectorAll('option')].map((o) => [o.value, o.textContent])).toEqual([
+			['', 'Bitte wählen'],
+			['efh', 'Einfamilienhaus'],
+			['Wohnung', 'Wohnung'],
+		]);
+		await user.type(screen.getByLabelText(/E-Mail/), 'a@b.de');
+		await user.selectOptions(select, 'Einfamilienhaus');
+		await user.click(screen.getByLabelText('Bewertung'));
+		await user.click(screen.getByRole('button', { name: 'Anfrage senden' }));
+		await screen.findByRole('status');
+		expect(sentBody().data).toEqual({ email: 'a@b.de', art: 'efh', themen: ['bewertung'] });
+	});
+});
+
+describe('Datenschutz-Hinweis', () => {
+	const note = () => document.querySelector('[data-ds-privacy-note]');
+
+	it('steht im Formular über dem Absenden, mit Link auf /datenschutz', () => {
+		setup();
+		const element = note()!;
+		expect(element).toHaveTextContent(
+			'Ihre Angaben verwenden wir, um Ihre Anfrage zu bearbeiten. Mehr dazu in unserer Datenschutzerklärung.',
+		);
+		expect(screen.getByRole('link', { name: 'Datenschutzerklärung' })).toHaveAttribute(
+			'href',
+			'/datenschutz',
+		);
+		const submit = screen.getByRole('button', { name: 'Anfrage senden' });
+		expect(element.closest('form')).toBe(submit.closest('form'));
+		expect(element.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('folgt der Anrede und lässt sich weder über texts noch über privacyHref ändern', () => {
+		const data = testSiteData();
+		setup(
+			{ site: { ...data.site, salutation: 'du' } },
+			{ texts: { privacy: 'Anders', privacyLink: 'Weg' }, privacyHref: '/anders' },
+		);
+		expect(note()).toHaveTextContent(
+			'Deine Angaben verwenden wir, um deine Anfrage zu bearbeiten. Mehr dazu in unserer Datenschutzerklärung.',
+		);
+		expect(note()!.querySelector('a')).toHaveAttribute('href', '/datenschutz');
+	});
+});
+
 describe('Prüfung im Browser', () => {
 	it('meldet ein leeres Pflichtfeld am Feld, setzt den Fokus und sendet nicht', async () => {
 		const { user } = setup();
@@ -200,13 +274,7 @@ describe('Anrede aus dem CRM', () => {
 	});
 
 	it('einzelne Texte lassen sich überschreiben, Platzhalter setzt das SDK ein', async () => {
-		const { user } = setup(du(), {
-			texts: {
-				fillRequired: '{label} fehlt noch.',
-				privacy: 'Wir nutzen deine Angaben nur hierfür. Mehr in der',
-			},
-		});
-		expect(screen.getByText(/Wir nutzen deine Angaben nur hierfür/)).toBeInTheDocument();
+		const { user } = setup(du(), { texts: { fillRequired: '{label} fehlt noch.' } });
 		await user.click(screen.getByRole('button', { name: 'Anfrage senden' }));
 		expect(await screen.findByText('E-Mail fehlt noch.')).toBeInTheDocument();
 		// Nicht überschrieben: bleibt in der Anrede der Seite.

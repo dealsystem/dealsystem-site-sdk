@@ -1,5 +1,6 @@
 // Prüfung der Formularwerte im Browser. Der Server prüft alles noch einmal;
 // hier geht es um schnelle, verständliche Rückmeldung.
+import { normalizeOptions } from '../options.js';
 import { FORM_TEXTS, type FormTexts } from '../texts/form.js';
 import { fillText, pickTexts } from '../texts/resolve.js';
 import type { FunnelFieldDef } from '../types.js';
@@ -47,7 +48,12 @@ export function validateField(
 	if (field.type === 'email' && !EMAIL.test(text)) return say(texts.invalidEmail);
 	if (field.type === 'tel' && !PHONE.test(text)) return say(texts.invalidPhone);
 	if (field.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(text)) return say(texts.invalidDate);
-	if (field.type === 'select' && field.options && !field.options.includes(text))
+	// Gesendet wird `value` der Option, nie die Beschriftung.
+	if (
+		field.type === 'select' &&
+		field.options &&
+		!normalizeOptions(field.options).some((o) => o.value === text)
+	)
 		return say(texts.chooseRequired);
 	return null;
 }

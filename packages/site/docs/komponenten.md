@@ -1,6 +1,6 @@
 <!-- Erzeugt von scripts/build-agent-docs.mjs. Nicht von Hand ändern. -->
 
-# Bausteine von @dealsystem/site 0.2.8
+# Bausteine von @dealsystem/site 1.0.0
 
 Alle Bausteine kommen aus einem Import: `import { … } from '@dealsystem/site'`.
 Pflichtangaben sind im Typ ohne `?` notiert; fehlt eine, meldet `npm run check` einen Fehler.
@@ -74,7 +74,12 @@ export interface TextProps {
   maxLength?: number;
   /** Der Kunde darf den Text im CRM nicht leeren. */
   required?: boolean;
-  /** Frühere Schlüssel dieses Textes, damit Änderungen des Kunden beim Umbenennen bleiben. */
+  /**
+   * Früherer Schlüssel (oder Liste), wenn du `key` umbenennst: Der Text des Kunden aus dem CRM wandert mit.
+   * Bleibt im Code stehen, z. B. `renamedFrom="start.titel"`.
+   */
+  renamedFrom?: string | readonly string[];
+  /** @deprecated Heißt jetzt `renamedFrom`. Frühere Schlüssel, wirkt wie `renamedFrom`. */
   aliases?: readonly string[];
   class?: string;
   id?: string;
@@ -127,7 +132,9 @@ export type RichTextProps = { class?: string } & (
       help?: string;
       /** Der Kunde darf den Text im CRM nicht leeren. */
       required?: boolean;
-      /** Frühere Schlüssel dieses Textes. */
+      /** Früherer Schlüssel (oder Liste), wenn du `key` umbenennst: Der Text aus dem CRM wandert mit. */
+      renamedFrom?: string | readonly string[];
+      /** @deprecated Heißt jetzt `renamedFrom`. Frühere Schlüssel, wirkt wie `renamedFrom`. */
       aliases?: readonly string[];
       content?: undefined;
     }
@@ -165,7 +172,9 @@ export interface LinkProps {
   group?: string;
   /** Hinweis für den Kunden im CRM. */
   help?: string;
-  /** Frühere Schlüssel dieses Links. */
+  /** Früherer Schlüssel (oder Liste), wenn du `key` umbenennst: Ziel und Beschriftung aus dem CRM wandern mit. */
+  renamedFrom?: string | readonly string[];
+  /** @deprecated Heißt jetzt `renamedFrom`. Frühere Schlüssel, wirkt wie `renamedFrom`. */
   aliases?: readonly string[];
   class?: string;
 }
@@ -275,7 +284,9 @@ export type MediaImageProps<A extends string = string> = CommonProps &
         group?: string;
         /** Hinweis für den Kunden im CRM. */
         help?: string;
-        /** Frühere Schlüssel dieses Bildes. */
+        /** Früherer Schlüssel (oder Liste), wenn du `key` umbenennst: Das Bild aus dem CRM wandert mit. */
+        renamedFrom?: string | readonly string[];
+        /** @deprecated Heißt jetzt `renamedFrom`. Frühere Schlüssel, wirkt wie `renamedFrom`. */
         aliases?: readonly string[];
         src?: undefined;
         media?: undefined;
@@ -329,9 +340,12 @@ Schreibe kein eigenes `<form>` und kein eigenes `fetch`.
 <LeadForm funnel="kontakt" submitLabel="Anfrage senden" successMessage="Danke, wir melden uns." />
 ```
 
-Neue Felder trägst du in `dealsystem.config.ts` unter `funnels.<schlüssel>.fields` ein.
+Neue Felder trägst du in `dealsystem.config.ts` unter `funnels.<schlüssel>.fields` ein. Auswahlfelder zeigen
+`label` und senden `value` der Optionen.
 Alle Texte für Besucher (Hinweise, Fehler, Erfolg) folgen der Anrede aus dem CRM (Sie oder Du). Einzelne
-ersetzt `texts`, z. B. `texts={{ privacy: 'Wir nutzen Ihre Angaben nur für Ihre Anfrage. Mehr in der' }}`.
+ersetzt `texts`, z. B. `texts={{ choose: 'Bitte auswählen' }}`.
+Über dem Absenden steht immer der Datenschutz-Hinweis mit Link auf `/datenschutz`; er lässt sich nicht
+abschalten oder ändern.
 Farben und Rundungen steuerst du mit CSS-Variablen, z. B. `--ds-color-primary`.
 
 Eigenschaften:
@@ -349,8 +363,6 @@ export interface LeadFormProps {
    * das Formular eine Datei (`leadmagnet`), kündigt der Standard sie per E-Mail an.
    */
   successMessage?: string;
-  /** Adresse der Datenschutzerklärung. Standard `/datenschutz`. */
-  privacyHref?: string;
   /** Eigene Anzeige nach erfolgreichem Versand, statt `successMessage`. */
   success?: Snippet;
   /** Wird nach erfolgreichem Versand aufgerufen, z. B. für eine Weiterleitung. */
@@ -396,7 +408,8 @@ Fragen, Reihenfolge) richtet der Kunde im CRM unter Kalender → Buchungsseiten 
 dann Termin“ (`contact_first`), fragt der Baustein zuerst Kontaktdaten und Fragen ab und zeigt danach die freien
 Zeiten; sonst umgekehrt. Zeiten erscheinen in der Zeitzone des
 Besuchers, die des Kalenders steht als Hinweis dabei. Farben und Rundungen wie bei `<LeadForm>` über
-CSS-Variablen, z. B. `--ds-color-primary`.
+CSS-Variablen, z. B. `--ds-color-primary`. Über dem Absenden steht immer der Datenschutz-Hinweis mit Link auf
+`/datenschutz`; er lässt sich nicht abschalten oder ändern.
 
 Eigenschaften:
 
@@ -410,8 +423,6 @@ export interface BookerProps {
   headingLevel?: 2 | 3 | 4;
   /** Text der Schaltfläche. Standard „Termin buchen“. */
   submitLabel?: string;
-  /** Adresse der Datenschutzerklärung. Standard `/datenschutz`. */
-  privacyHref?: string;
   /**
    * Einzelne Texte statt der Standardtexte, z. B. `{ phone: 'Mobilnummer' }`. Alle Texte folgen der Anrede aus
    * dem CRM (Sie oder Du); Platzhalter wie `{label}` setzt das SDK ein.
@@ -844,6 +855,9 @@ Angaben im Kopf jeder Seite, die für die ganze Website gelten. Gehört einmal i
   `favicon` angibst. Schreib den Favicon-Link nicht zusätzlich in `src/app.html`.
 - „Nicht bei Google anzeigen“: Hat der Kunde das eingestellt, steht auf jeder
   Seite `<meta name="robots" content="noindex">`.
+- Hauptadresse: Jede Seite trägt `<link rel="canonical">` mit der Adresse der
+  Website (`PUBLIC_DEALSYSTEM_SITE_URL`) und dem Pfad, ohne Abfrage und Anker,
+  genau wie `og:url` von `<Seo>`. Schreib keinen eigenen canonical-Link.
 
 - Inhaltsblock: Die Texte und Bilder aus dem CRM (Content-Slots) stehen einmal
   je Seite als `<script type="application/json" id="ds-content">` im Kopf. Der

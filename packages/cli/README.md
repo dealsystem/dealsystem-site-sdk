@@ -31,9 +31,28 @@ Quelltext: [github.com/dealsystem/dealsystem-site-sdk](https://github.com/dealsy
 | `image add <datei> [--name …] [--key …] [--alt …]`                  | Foto ins Projekt: verkleinern, EXIF/GPS entfernen, Baustein ausgeben                                                  |
 | `image push <datei> --slot … --alt …`                               | Foto als eigenes Bild eines Bild-Platzes in DealSystem setzen (geht ohne Freigabe live), danach Inhalte für dev holen |
 | `status`                                                            | Seite, Live-Version, Rechtstexte, letzte Versionen, Domains                                                           |
+| `upgrade [--tag <tag>]`                                             | SDK und CLI auf die neueste Version (auch neue Hauptversion), dann `sync --fix-config` und `check` mit der neuen CLI  |
 
 Allgemein: `--json`, `--dir <ordner>`, `--site <id>`, `--api-url <url>` (oder `DEALSYSTEM_API_URL`),
 `--quiet`. Für eigene CI: API-Schlüssel in `DEALSYSTEM_TOKEN`.
+
+**Aktualisieren:** `npx dealsystem@latest upgrade` installiert `@dealsystem/site@latest` und `dealsystem@latest`
+im Projekt, auch über eine Hauptversion hinweg, und ruft danach die neu installierte CLI mit
+`sync --fix-config` und `check` auf (`--tag next` für Vorabversionen). Der Befehl ruft die DealSystem-API nicht
+auf; `sync` läuft ohne Anmeldung offline. Was sich mit einer Hauptversion ändert, steht in
+`node_modules/@dealsystem/site/docs/upgrade.md`.
+
+**`--json`** ändert sich nur additiv. Jede Antwort hat `ok`, `command`, `cliVersion`, `notices` und `data` bzw.
+`error: { code, message, fix }`. `notices` ist immer eine Liste: Hinweise, die DealSystem im Antwort-Header
+`X-Dealsystem-Notices` mitschickt (`{ level: "info" | "warning", code, message, fix? }`); ohne `--json` stehen sie
+am Ende der Ausgabe. Jede Anfrage an DealSystem trägt `X-Dealsystem-Cli` (Version der CLI) und, falls im Projekt
+installiert, `X-Dealsystem-Sdk`. Ist die CLI zu alt, lehnt DealSystem mit `client_outdated` ab; die CLI sagt dann
+„Aktualisiere: `npx dealsystem@latest upgrade`“. Nennt der Server ein `fix`, gilt seins.
+
+`deploy` und `status` melden in `data.site` den Stand der Seite: `{ status, live, liveVersion, legalMissing,
+publicUrl }` (`liveVersion`: Nummer oder `null`; `publicUrl`: Hauptadresse, bei älterem Server aus Hauptdomain
+oder Standard-Host). Dateien direkt im Projektordner, die nicht hochgeladen werden, nennt `deploy` als Hinweis
+(`data.notUploadedRootFiles`). Welche Dateien hochgehen, sagt `@dealsystem/site/project.json` im installierten SDK.
 
 Exit-Codes: `0` ok · `1` Prüfung oder Build fehlgeschlagen · `2` falscher Aufruf oder Bestätigung nötig ·
 `3` nicht angemeldet · `4` API nicht erreichbar.
@@ -62,6 +81,16 @@ const output = await runCheck({
 	siteUrl: job.env.PUBLIC_DEALSYSTEM_SITE_URL,
 });
 const check = toBuildReportCheck([source, output]); // → report.check
+const pages = output.pages; // → report.pages: [{ path, title, description }]
 ```
+
+- **`sdkRange`**: Der Build-Host gibt seinen Bereich immer mit (Uploads `>=1.0.0 <2.0.0`, Inhalts-Rebuilds
+  `>=0.2.0 <2.0.0`). Ohne Angabe gilt `DEFAULT_SDK_RANGE` (`>=1.0.0 <2.0.0`) für `npx dealsystem check`.
+- **`lenient: true`** (Inhalts-Rebuild): Fehler nicht harter Regeln werden Warnungen mit `downgraded: true`,
+  Regel-ID und Meldung bleiben. Hart (`RULES[].hard`, `isHardRule(id)`): alle `SEC-*` und `BLD-*`, dazu
+  `QUA-001`, `STR-001`, `STR-002`. `toBuildReportCheck` lässt `downgraded` weg.
+- **`pages`**: nur wenn die Stufe `output` lief, je Seite ohne 404 `{ path, title, description }` (fehlende
+  Angabe `null`), nach Pfad sortiert, höchstens 500, Pfad ≤ 2000, Titel ≤ 300, Beschreibung ≤ 1000 Zeichen
+  (`PAGE_META_LIMITS`). Dieselbe Quelle wie A11Y-008.
 
 Phase 2 (axe-core, Lighthouse) dockt über `plugins: CheckPlugin[]` an.

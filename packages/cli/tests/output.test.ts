@@ -1,5 +1,7 @@
 // Snapshot der Ausgabe von `check` (Text und JSON) und Stabilität der Bibliotheks-Schnittstelle.
 
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { CheckResult } from '../src/check/types.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import {
@@ -12,7 +14,14 @@ import {
 	toBuildReportCheck,
 	type CheckPlugin,
 } from '../src/check/index.js';
-import { isUploadPath } from '../src/project/uploadFiles.js';
+import {
+	BUILTIN_LAYOUT,
+	isUploadPath,
+	projectLayout,
+	selectUploadFiles,
+	UPLOAD_DIRS,
+	UPLOAD_ROOT_FILES,
+} from '../src/project/uploadFiles.js';
 import { createTarGz, readTarGz } from '../src/project/tar.js';
 import { BASE_OUTPUT, BASE_SOURCE, cleanupFixtures, homePage, materialize } from './helpers/fixtures.js';
 import { runCli, testIO } from './helpers/io.js';
@@ -42,7 +51,12 @@ describe('Ausgabe von check', () => {
 		const io = testIO({ cwd: dir });
 		const r = await runCli(io, 'check', '--json');
 		expect(r.code).toBe(1);
-		expect(Object.keys(r.json)).toEqual(['ok', 'command', 'data']);
+		// `--json` wächst nur additiv: `cliVersion` und `notices` (Hinweise des Core) seit 1.0.
+		expect(Object.keys(r.json)).toEqual(['ok', 'command', 'cliVersion', 'data', 'notices']);
+		expect(r.json.cliVersion).toBe(
+			JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version,
+		);
+		expect(r.json.notices).toEqual([]);
 		expect(Object.keys(r.json.data)).toEqual(['passed', 'ruleSetVersion', 'stages', 'errors', 'warnings']);
 		expect(Object.keys(r.json.data.errors[0])).toEqual([
 			'rule',
@@ -53,7 +67,10 @@ describe('Ausgabe von check', () => {
 			'message',
 			'fix',
 		]);
-		expect(r.stdout).toMatchSnapshot();
+		// Die Version der CLI steht oben geprüft; im Schnappschuss würde sie mit jedem Release brechen.
+		expect(
+			r.stdout.replace(`"cliVersion":"${r.json.cliVersion}"`, '"cliVersion":"<version>"'),
+		).toMatchSnapshot();
 	});
 
 	it('bestandene Prüfung mit Ausgabe-Ordner', async () => {
@@ -66,7 +83,12 @@ describe('Ausgabe von check', () => {
 			stages: ['source', 'output'],
 			errors: [],
 			warnings: [],
+			// Nur mit Ausgabe: Titel und Beschreibung je Seite (ohne 404).
+			pages: expect.arrayContaining([
+				{ path: '/', title: expect.any(String), description: expect.any(String) },
+			]),
 		});
+		expect(r.json.data.pages.map((p: { path: string }) => p.path)).not.toContain('/404');
 	});
 
 	it('--rules und --allowed listen Katalog und Positiv-Liste', async () => {
@@ -176,6 +198,7 @@ describe('Upload', () => {
 			'static/bild.jpg',
 			'static/.well-known/security.txt',
 			'AGENTS.md',
+			'CLAUDE.md',
 		]) {
 			expect(isUploadPath(ok), ok).toBe(true);
 		}
@@ -215,5 +238,70 @@ describe('Upload', () => {
 			[`src/${'x'.repeat(120)}/datei.svelte`, '<h1>x</h1>'],
 		]);
 		expect(() => createTarGz([{ path: '../boese', data: Buffer.from('') }])).toThrow();
+	});
+});
+
+describe('Upload-Liste aus dem SDK des Projekts', () => {
+	const sdkList = JSON.parse(readFileSync(new URL('../../site/project.json', import.meta.url), 'utf8')) as {
+		rootFiles: string[];
+		dirs: string[];
+	};
+
+	it('der Rückfall der CLI gleicht der Liste im SDK (mit CLAUDE.md)', () => {
+		expect([...UPLOAD_ROOT_FILES].sort()).toEqual([...sdkList.rootFiles].sort());
+		expect([...UPLOAD_DIRS]).toEqual(sdkList.dirs);
+	});
+
+	/** Projekt mit eigenem `node_modules/@dealsystem/site` (Liste nach Wahl) und ein paar Dateien. */
+	const projectWith = (list: unknown): string => {
+		const dir = materialize(BASE_SOURCE, {
+			'notizen.txt': 'privat',
+			'logo.png': 'x',
+			'.prettierrc': '{}',
+			'EXTRA.md': '# extra',
+		});
+		const sdk = join(dir, 'node_modules', '@dealsystem', 'site');
+		mkdirSync(sdk, { recursive: true });
+		const exportsField = list === undefined ? {} : { './project.json': './project.json' };
+		writeFileSync(
+			join(sdk, 'package.json'),
+			JSON.stringify({
+				name: '@dealsystem/site',
+				version: '1.0.0',
+				exports: { './package.json': './package.json', ...exportsField },
+			}),
+		);
+		if (list !== undefined)
+			writeFileSync(join(sdk, 'project.json'), typeof list === 'string' ? list : JSON.stringify(list));
+		return dir;
+	};
+
+	it('liest rootFiles und dirs aus dem installierten SDK', () => {
+		const dir = projectWith({ rootFiles: [...sdkList.rootFiles, 'EXTRA.md'], dirs: sdkList.dirs });
+		const layout = projectLayout(dir);
+		expect(layout.source).toBe('sdk');
+		const selection = selectUploadFiles(dir);
+		expect(selection.files.map((f) => f.path)).toContain('EXTRA.md');
+		expect(selection.layout.source).toBe('sdk');
+	});
+
+	it('Rückfall auf die eigene Liste: SDK ohne project.json, kaputtes JSON, unsichere Einträge', () => {
+		for (const list of [
+			undefined,
+			'{kaputt',
+			{ rootFiles: ['package.json', '../x'], dirs: ['src'] },
+			{ rootFiles: ['package.json', '.env'], dirs: ['src'] },
+			{ rootFiles: ['package.json'], dirs: ['node_modules'] },
+			{ rootFiles: [], dirs: ['src'] },
+		]) {
+			expect(projectLayout(projectWith(list)), JSON.stringify(list)).toBe(BUILTIN_LAYOUT);
+		}
+		const selection = selectUploadFiles(projectWith(undefined));
+		expect(selection.files.map((f) => f.path)).not.toContain('EXTRA.md');
+	});
+
+	it('nennt Dateien im Projektordner, die nicht mitgehen, ohne Punkt-Dateien', () => {
+		const selection = selectUploadFiles(projectWith(sdkList));
+		expect(selection.notUploadedRootFiles).toEqual(['EXTRA.md', 'logo.png', 'notizen.txt']);
 	});
 });

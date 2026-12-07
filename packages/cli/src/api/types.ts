@@ -11,6 +11,11 @@ export interface Website {
 	defaultHost: string | null;
 	/** Aktive Hauptdomain, sonst `null`. */
 	primaryHost: string | null;
+	/**
+	 * Öffentliche Adresse der Seite (`https://<Hauptdomain>`, sonst Standard-Host), wie der Core sie meldet (v1 ab
+	 * SDK 1.0, additiv). `null`, wenn ein älterer Core das Feld nicht liefert; dann gilt `siteState().publicUrl`.
+	 */
+	publicUrl: string | null;
 }
 
 export interface WebsiteDomain {

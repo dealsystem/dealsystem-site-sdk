@@ -19,6 +19,21 @@ export interface Finding {
 	column: number | null;
 	message: string;
 	fix: string;
+	/**
+	 * Nur bei `lenient: true`: Die Regel meldet einen Fehler, der Lauf führt ihn als Warnung, weil die Regel nicht
+	 * hart ist. Fehlt sonst. Meldung und Regel-ID bleiben unverändert. Geht nicht in den Build-Bericht an den Core.
+	 */
+	downgraded?: true;
+}
+
+/** Titel und Beschreibung einer fertigen Seite (Ausgabe-Prüfung), für „Google und Teilen“ im CRM. */
+export interface PageMeta {
+	/** Route der Seite, z. B. `/` oder `/angebote/altbau`. */
+	path: string;
+	/** Inhalt von `<title>` (Leerraum zusammengefasst); `null`, wenn er fehlt oder leer ist. */
+	title: string | null;
+	/** `<meta name="description">`; `null`, wenn sie fehlt oder leer ist. */
+	description: string | null;
 }
 
 export interface CheckResult {
@@ -28,6 +43,11 @@ export interface CheckResult {
 	stages: CheckStage[];
 	errors: Finding[];
 	warnings: Finding[];
+	/**
+	 * Nur wenn die Stufe `output` gelaufen ist: je Seite (ohne 404) Titel und Beschreibung, nach Pfad sortiert,
+	 * gekappt (`PAGE_META_LIMITS`). Fehlt bei Läufen nur über die Quelle.
+	 */
+	pages?: PageMeta[];
 }
 
 /** Ein Eintrag im Regelkatalog. */
@@ -41,6 +61,11 @@ export interface RuleMeta {
 	title: string;
 	/** Standard-Korrektur, falls die Meldung keine eigene hat. */
 	fix: string;
+	/**
+	 * Harte Regel: bleibt bei `lenient: true` ein Fehler. Im Katalog immer gesetzt (`isHardRule`); fehlt es an einer
+	 * Regel aus einem Plugin, entscheidet `isHardRule` nach der ID.
+	 */
+	hard?: boolean;
 }
 
 /** Was eine Regel meldet; Schweregrad und Regel-ID ergänzt der Lauf. */
@@ -100,6 +125,11 @@ export interface CheckOptions {
 	 * (Env `SITES_DOMAIN_ON_PSL` im Core).
 	 */
 	hosting?: { standardHostOnly: boolean; sitesDomainOnPsl: boolean };
+	/**
+	 * Nachsichtig prüfen (Inhalts-Rebuild): Fehler nicht harter Regeln werden Warnungen mit `downgraded: true`.
+	 * Harte Regeln (`RuleMeta.hard`) bleiben Fehler. Wirkt nach `severityOverrides`.
+	 */
+	lenient?: boolean;
 	/** Schweregrad je Regel überschreiben (neue Regeln kommen erst als Warnung). */
 	severityOverrides?: Record<string, Severity>;
 	/** Regeln abschalten. Nur für Tests und Werkzeuge, nie für den Build-Host. */

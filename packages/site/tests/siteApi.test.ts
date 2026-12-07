@@ -1,6 +1,8 @@
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { createSiteApi, type LeadRequest } from '../src/lib/client/siteApi.js';
+import { emptySnapshot } from '../src/lib/snapshot.js';
+import { buildSiteData } from '../src/lib/vite/index.js';
 
 interface Recorded {
 	method: string;
@@ -314,5 +316,44 @@ describe('getCollection / getEntry', () => {
 			ok: false,
 			error: { kind: 'not_found', code: 'not_found' },
 		});
+	});
+});
+
+describe('Basis als Pfad derselben Seite (PUBLIC_DEALSYSTEM_API=/_ds/api)', () => {
+	it('baut relative Adressen: Präfix, dann der übliche Pfad der Site-API', async () => {
+		const urls: string[] = [];
+		const fetchStub = (async (input: RequestInfo | URL) => {
+			urls.push(String(input));
+			return new Response(JSON.stringify({ data: { accepted: true } }), {
+				status: 201,
+				headers: { 'Content-Type': 'application/json' },
+			});
+		}) as typeof fetch;
+		const api = createSiteApi({ baseUrl: '/_ds/api', siteKey: 'dsp_KEY', fetch: fetchStub });
+		await api.submitLead({
+			funnelKey: 'kontakt',
+			data: { email: 'a@b.de' },
+			submissionId: 's',
+			captcha: 'c',
+		} as LeadRequest);
+		await api.getCollection('angebote', {});
+		expect(urls[0]).toBe('/_ds/api/api/site/v1/s/dsp_KEY/leads');
+		expect(urls[1]).toMatch(/^\/_ds\/api\/api\/site\/v1\/s\/dsp_KEY\/collections\/angebote/);
+	});
+});
+
+describe('buildSiteData: PUBLIC_DEALSYSTEM_API', () => {
+	const build = (value: string | undefined) =>
+		buildSiteData({ siteId: 's1' }, emptySnapshot(), [], { PUBLIC_DEALSYSTEM_API: value }).api.baseUrl;
+
+	it('übernimmt Adresse oder Pfad ohne / am Ende; ohne Angabe antwortet der Dev-Server', () => {
+		expect(build('https://app.dealsystem.io/')).toBe('https://app.dealsystem.io');
+		expect(build('/_ds/api/')).toBe('/_ds/api');
+		expect(build(undefined)).toBe('');
+	});
+
+	it('bricht den Build bei Unsinn ab, statt Formulare ins Leere zu schicken', () => {
+		expect(() => build('javascript:alert(1)')).toThrow(/PUBLIC_DEALSYSTEM_API/);
+		expect(() => build('//fremd.de')).toThrow(/PUBLIC_DEALSYSTEM_API/);
 	});
 });

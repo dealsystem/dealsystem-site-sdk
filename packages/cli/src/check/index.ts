@@ -1,8 +1,8 @@
 // Einstiegspunkt `dealsystem/check`: Regelkatalog als Bibliothek für CLI und Build-Host.
 // Ohne Netz, ohne Browser, ohne Ausführen von Projektcode.
 
-export { runCheck, RuleSetMismatchError, RULE_IMPLEMENTATIONS } from './run.js';
-export { RULES, RULE_SET_VERSION, DEFAULT_SDK_RANGE, getRule } from './catalog.js';
+export { runCheck, RuleSetMismatchError, RULE_IMPLEMENTATIONS, PAGE_META_LIMITS } from './run.js';
+export { RULES, RULE_SET_VERSION, DEFAULT_SDK_RANGE, getRule, isHardRule } from './catalog.js';
 export { ALLOWED_PACKAGES, ALTERNATIVES, isAllowedPackage } from './allowlist.js';
 export { createDirFileSet, createMemoryFileSet, IGNORED_DIRS } from './fileset.js';
 export {
@@ -24,6 +24,7 @@ export type {
 	FileEntry,
 	FileSet,
 	Finding,
+	PageMeta,
 	PluginInput,
 	RawFinding,
 	RuleMeta,

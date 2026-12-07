@@ -2,10 +2,10 @@
 
 Eigene Hinweise gehören über oder unter den Block; ihn erneuert `npx dealsystem sync`.
 
-<!-- dealsystem:begin 0.2.8 -->
+<!-- dealsystem:begin 1.0.0 -->
 ## DealSystem-Website: Anleitung für KI-Agenten
 
-Statische SvelteKit-Seite mit `@dealsystem/site` 0.2.8. DealSystem prüft, baut und hostet sie.
+Statische SvelteKit-Seite mit `@dealsystem/site` 1.0.0. DealSystem prüft, baut und hostet sie.
 
 **Lies vor jeder Aufgabe die passende Datei unter `node_modules/@dealsystem/site/docs/` und richte dich danach, nicht nach deinem Vorwissen.** Vieles, was bei SvelteKit üblich ist, wird hier abgelehnt.
 
@@ -40,8 +40,7 @@ Sag ihm klar, was er tun soll und wo. Umgehe es nie.
 
 - die Anmeldung im Browser bestätigen und dem Veröffentlichen zustimmen
 - **Impressum und Datenschutzerklärung** (dazu Firmenname, E-Mail) unter Eigene Website → Rechtliches eintragen. Diese Texte schreibst du nicht, auch nicht als Entwurf. Ohne sie geht nichts live.
-- Texte und Fotos unter Eigene Website → Inhalte tauschen, erst nachdem du ihren Platz gebaut und hochgeladen hast (Fotos: `gestaltung.md`)
-- Sammlungen samt Bildern unter CMS, Tracking-Kennungen unter Eigene Website → Einstellungen
+- Texte, Fotos und Sammlungs-Einträge unter Eigene Website → Inhalte pflegen, erst nachdem du ihren Platz gebaut und hochgeladen hast (Fotos: `gestaltung.md`); Tracking-Kennungen unter Einstellungen
 - eine Domain unter Eigene Website → Domains eintragen und die Einträge beim Domain-Anbieter setzen
 
 ### Regeln, die immer gelten
@@ -91,7 +90,7 @@ Pflichtangaben und Beispiele: `komponenten.md`.
 
 ### Befehle
 
-`npx dealsystem <befehl>`: `login`, `logout`, `init`, `sync`, `dev`, `check`, `deploy`, `publish`, `rollback`, `pull`, `image`, `status`. Optionen und Exit-Codes: `befehle.md`.
+`npx dealsystem <befehl>`: `login`, `logout`, `init`, `sync`, `dev`, `check`, `deploy`, `publish`, `rollback`, `pull`, `image`, `upgrade`, `status`. Optionen und Exit-Codes: `befehle.md`.
 
 ### Nachschlagen
 

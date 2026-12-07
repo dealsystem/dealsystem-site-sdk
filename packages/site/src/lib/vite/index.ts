@@ -9,17 +9,25 @@ import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { Plugin, ViteDevServer } from 'vite';
-import { validateSiteConfig } from '../config/index.js';
+import { parseApiBase, validateSiteConfig } from '../config/index.js';
 import { resolveExternal } from '../external/resolve.js';
 import { normalizeLeadmagnet } from '../leadmagnet.js';
+import { normalizeOptions } from '../options.js';
+import { collectionEntriesOf, funnelActive, renamedFromList } from '../rename.js';
 import { readSnapshot } from '../content/index.js';
+import { SUPPORTED_SNAPSHOT_VERSIONS } from '../snapshot.js';
 import { CONTENT_FILE_ENV, LOCAL_CONTENT_FILE, LOCAL_MANIFEST_FILE, MANIFEST_FILE_ENV } from '../paths.js';
 import { defaultRichtextToHtml, sanitizeRichtextHtml } from '../richtext/server.js';
 import { resolveTextSlot } from '../slots.js';
 import { WEB_MANIFEST_PATH, webManifest } from '../internal/seo.js';
 import type {
+	CollectionFieldDef,
 	ContentSlotDef,
 	ContentSnapshot,
+	FunnelFieldDef,
+	ManifestCollectionField,
+	ManifestFunnelField,
+	RenamedFrom,
 	SiteConfig,
 	SiteData,
 	SiteManifest,
@@ -234,7 +242,25 @@ export function buildContentPatchInfo(
 	};
 }
 
-/** Baut das Manifest aus Konfiguration, Slots und Routen. */
+/** `renamedFrom` fürs Manifest: immer eine Liste, ohne frühere Namen gar nicht gesetzt. */
+function manifestRenamed(value: RenamedFrom | undefined): { renamedFrom?: string[] } {
+	const list = renamedFromList(value);
+	return list.length > 0 ? { renamedFrom: list } : {};
+}
+
+/** Ein Feld fürs Manifest: Optionen immer als `{ value, label }`, `renamedFrom` als Liste. */
+function manifestField<F extends FunnelFieldDef | CollectionFieldDef>(
+	field: F,
+): Omit<F, 'options' | 'renamedFrom'> & ManifestFunnelField & ManifestCollectionField {
+	const { options, renamedFrom, ...rest } = field;
+	return {
+		...rest,
+		...(options !== undefined ? { options: normalizeOptions(options) } : {}),
+		...manifestRenamed(renamedFrom),
+	} as Omit<F, 'options' | 'renamedFrom'> & ManifestFunnelField & ManifestCollectionField;
+}
+
+/** Baut das Manifest (Fassung 2) aus Konfiguration, Slots und Routen. */
 export function buildManifest(
 	config: SiteConfig,
 	slots: ContentSlotDef[],
@@ -242,26 +268,40 @@ export function buildManifest(
 	extras: { contentPatch?: SiteManifest['contentPatch']; schedule?: string[] } = {},
 ): SiteManifest {
 	return {
-		manifestVersion: 1,
+		manifestVersion: 2,
 		sdkVersion: SDK_VERSION,
+		reads: { snapshot: [...SUPPORTED_SNAPSHOT_VERSIONS] },
 		siteId: config.siteId,
 		routes,
 		slots,
-		collections: Object.entries(config.collections ?? {}).map(([key, collection]) => ({
-			...collection,
-			key,
-			source: 'cms' as const,
-		})),
-		funnels: Object.entries(config.funnels ?? {}).map(([key, funnel]) => ({
-			...funnel,
-			key,
-			// Vertrag mit dem Core (C4): immer gesetzt, `{ label }` getrimmt oder `null`.
-			leadmagnet: normalizeLeadmagnet(funnel.leadmagnet),
-		})),
+		collections: Object.entries(config.collections ?? {}).map(([key, collection]) => {
+			const { renamedFrom, fields, ...rest } = collection;
+			return {
+				...rest,
+				key,
+				source: 'cms' as const,
+				fields: fields.map((field) => manifestField(field)),
+				...manifestRenamed(renamedFrom),
+			};
+		}),
+		funnels: Object.entries(config.funnels ?? {}).map(([key, funnel]) => {
+			const { renamedFrom, fields, ...rest } = funnel;
+			return {
+				...rest,
+				key,
+				fields: fields.map((field) => manifestField(field)),
+				// Vertrag mit dem Core (C4): immer gesetzt, `{ label }` getrimmt oder `null`.
+				leadmagnet: normalizeLeadmagnet(funnel.leadmagnet),
+				...manifestRenamed(renamedFrom),
+			};
+		}),
 		...(extras.contentPatch ? { contentPatch: extras.contentPatch } : {}),
 		schedule: extras.schedule ?? [],
 		external: resolveExternal(config.external),
-		bookings: Object.entries(config.booking ?? {}).map(([key, booking]) => ({ ...booking, key })),
+		bookings: Object.entries(config.booking ?? {}).map(([key, booking]) => {
+			const { renamedFrom, ...rest } = booking;
+			return { ...rest, key, ...manifestRenamed(renamedFrom) };
+		}),
 	};
 }
 
@@ -289,7 +329,6 @@ export function buildSiteData(
 	env: Record<string, string | undefined>,
 	builtAt = Date.now(),
 ): SiteData {
-	const active = new Map(snapshot.funnels.map((funnel) => [funnel.key, funnel.active]));
 	const richtext: Record<string, string> = {};
 	for (const slot of slots) {
 		if (slot.type !== 'richtext') continue;
@@ -300,12 +339,18 @@ export function buildSiteData(
 		if (override !== null) richtext[slot.key] = sanitizeRichtextHtml(override);
 		else if (typeof slot.default === 'string') richtext[slot.key] = defaultRichtextToHtml(slot.default);
 	}
+	const apiBase = parseApiBase(env.PUBLIC_DEALSYSTEM_API);
+	if (apiBase === null) {
+		throw new Error(
+			`[dealsystem] PUBLIC_DEALSYSTEM_API ist weder eine Adresse (https://…) noch ein Pfad dieser Seite (/_ds/api): "${env.PUBLIC_DEALSYSTEM_API}".`,
+		);
+	}
 	const siteUrl =
 		env.PUBLIC_DEALSYSTEM_SITE_URL ||
 		(snapshot.site.primaryHost ? `https://${snapshot.site.primaryHost}` : '');
 	return {
 		api: {
-			baseUrl: env.PUBLIC_DEALSYSTEM_API ?? '',
+			baseUrl: apiBase,
 			siteKey: env.PUBLIC_DEALSYSTEM_SITE_KEY || DEV_SITE_KEY,
 		},
 		site: { ...snapshot.site, id: snapshot.site.id || config.siteId, url: siteUrl.replace(/\/+$/, '') },
@@ -319,14 +364,19 @@ export function buildSiteData(
 		funnels: Object.fromEntries(
 			Object.entries(config.funnels ?? {}).map(([key, funnel]) => [
 				key,
-				// Ein Formular, das der Core noch nicht kennt (erster Build), ist aktiv.
-				{ ...funnel, active: active.get(key) ?? true },
+				// Ein Formular, das der Core noch nicht kennt (erster Build), ist aktiv; ein umbenanntes trägt den
+				// Stand seines früheren Schlüssels, bis der Core umgezogen ist.
+				{ ...funnel, active: funnelActive(snapshot.funnels, key, funnel.renamedFrom) },
 			]),
 		),
 		collections: Object.fromEntries(
 			Object.entries(config.collections ?? {}).map(([key, collection]) => [
 				key,
-				{ route: collection.route, fields: collection.fields },
+				{
+					route: collection.route,
+					fields: collection.fields,
+					...(collection.renamedFrom !== undefined ? { renamedFrom: collection.renamedFrom } : {}),
+				},
 			]),
 		),
 		slots: snapshot.slots,
@@ -524,8 +574,8 @@ function devSiteApi(server: ViteDevServer, config: SiteConfig, root: string): vo
 					sendJson(res, 404, { error: 'Not Found', message, status: 404, code: 'not_found' });
 				if (!config.collections?.[key]) return notFound('Sammlung unbekannt');
 				const snapshot = await readSnapshot(root);
-				const entries = [...(snapshot.collections[key]?.entries ?? [])].sort((a, b) =>
-					b.publishedAt.localeCompare(a.publishedAt),
+				const entries = [...collectionEntriesOf(snapshot.collections, key, config.collections[key])].sort(
+					(a, b) => b.publishedAt.localeCompare(a.publishedAt),
 				);
 				if (url.searchParams.get('sort') === 'publishedAt') entries.reverse();
 				if (slug) {

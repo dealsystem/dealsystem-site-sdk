@@ -93,6 +93,14 @@ describe('<Booker>', () => {
 	it('nur Tastatur: Zeit wählen → Fokus auf „Ihre Angaben“, buchen → Fokus auf die Bestätigung, Live-Region meldet es', async () => {
 		const user = userEvent.setup();
 		await toDetails(user);
+		// Fester Datenschutz-Hinweis mit Link auf /datenschutz, genau einmal, über dem Absenden.
+		const notes = document.querySelectorAll('[data-ds-privacy-note]');
+		expect(notes).toHaveLength(1);
+		expect(notes[0]!.querySelector('a')).toHaveAttribute('href', '/datenschutz');
+		expect(
+			notes[0]!.compareDocumentPosition(screen.getByRole('button', { name: 'Termin buchen' })) &
+				Node.DOCUMENT_POSITION_FOLLOWING,
+		).toBeTruthy();
 		// Ort: zwei Arten → Auswahl als Radiogruppe, die erste vorgewählt.
 		expect(screen.getByRole('radio', { name: 'Telefon' })).toBeChecked();
 		await fillAndBook(user);
@@ -189,6 +197,12 @@ describe('<Booker> mit flow: contact_first (erst Angaben, dann Zeit)', () => {
 		expect(screen.getByText(/Ihre Angaben: Erika/)).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: new RegExp(`${time(0)} Uhr$`) }));
 		await waitFor(() => expect(screen.getByRole('heading', { name: 'Termin bestätigen' })).toHaveFocus());
+		// Auch vor dem letzten Absenden: der feste Datenschutz-Hinweis im Formular, vor dem Knopf.
+		const note = document.querySelector('[data-ds-privacy-note]')!;
+		expect(note).toHaveTextContent(
+			'Ihre Angaben verwenden wir, um Ihren Termin zu vereinbaren. Mehr dazu in unserer Datenschutzerklärung.',
+		);
+		expect(note.closest('form')).toBe(screen.getByRole('button', { name: 'Termin buchen' }).closest('form'));
 		expect(bookings()).toHaveLength(0);
 		await user.click(screen.getByRole('button', { name: 'Termin buchen' }));
 		expect(await screen.findByRole('heading', { name: 'Ihr Termin ist gebucht' })).toBeInTheDocument();
@@ -380,7 +394,9 @@ describe('<Booker>: Anrede aus dem CRM', () => {
 		expect(await screen.findByText(/Zeiten in deiner Zeitzone/)).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: new RegExp(`${time(0)} Uhr$`) }));
 		await waitFor(() => expect(screen.getByRole('heading', { name: 'Deine Angaben' })).toHaveFocus());
-		expect(screen.getByText(/Deine Angaben verwenden wir, um den Termin zu vereinbaren/)).toBeInTheDocument();
+		expect(
+			screen.getByText(/Deine Angaben verwenden wir, um deinen Termin zu vereinbaren/),
+		).toBeInTheDocument();
 		await user.click(screen.getByRole('button', { name: 'Termin buchen' }));
 		await waitFor(() => expect(screen.getByLabelText(/^Vorname/)).toHaveFocus());
 		expect(screen.getByLabelText(/^Vorname/)).toHaveAccessibleDescription('Bitte gib deinen Vornamen an.');

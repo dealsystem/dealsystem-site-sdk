@@ -29,3 +29,42 @@ export function legalStatusLine(status: LegalStatus): string {
 	const names = status.missing.map((key) => LABELS[key] ?? key).join(', ');
 	return `Rechtstexte im CRM: es fehlen ${names}. Der Inhaber trägt sie unter „Eigene Website → Rechtliches“ ein.`;
 }
+
+/**
+ * Stand der Seite für `deploy` und `status` (`--json`: `site`), aus `GET /websites/{id}` (Vertrag ab SDK 1.0,
+ * Abschnitt 6). Der Agent liest ihn hier, statt ihn anzunehmen.
+ */
+export interface SiteState {
+	/** Zustand der Seite im Core (`active` …). */
+	status: string;
+	/** Ist eine Version live? */
+	live: boolean;
+	/** Nummer der Live-Version, sonst `null`. */
+	liveVersion: number | null;
+	/** Fehlende Pflichtangaben für die Rechtstexte (`imprintHtml` …); leer = vollständig oder Stand unbekannt. */
+	legalMissing: string[];
+	/** Hauptadresse: vom Core (`publicUrl`), bei einem älteren Core `https://` + Hauptdomain bzw. Standard-Host. */
+	publicUrl: string | null;
+}
+
+export function siteState(site: WebsiteDetails): SiteState {
+	const host = site.primaryHost ?? site.defaultHost;
+	return {
+		status: site.status,
+		live: site.liveVersionId !== null,
+		liveVersion: site.liveVersion?.number ?? null,
+		legalMissing: [...(site.legalProfileMissing ?? [])],
+		publicUrl: site.publicUrl ?? (host ? `https://${host}` : null),
+	};
+}
+
+/** Textzeilen zum Stand: Adresse und Live-Stand; Rechtstexte nur, wenn wirklich etwas fehlt. */
+export function siteStateLines(state: SiteState): string[] {
+	const address = state.publicUrl ?? '(keine Adresse gemeldet)';
+	return [
+		state.live
+			? `Live: Version ${state.liveVersion ?? '?'} unter ${address}.`
+			: `Noch nichts live. Nach dem Veröffentlichen erreichbar unter ${address}.`,
+		...(state.legalMissing.length ? [legalStatusLine({ complete: false, missing: state.legalMissing })] : []),
+	];
+}

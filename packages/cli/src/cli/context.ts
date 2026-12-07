@@ -2,13 +2,15 @@
 
 import { readFileSync } from 'node:fs';
 import { isAbsolute, join, resolve } from 'node:path';
+import { ClientChannel } from '../api/channel.js';
 import { CliError, EXIT, type ExitCode } from '../api/errors.js';
-import { HttpDeployApi } from '../api/http.js';
+import { HttpDeployApi, type FetchLike } from '../api/http.js';
 import type { DeployApi } from '../api/types.js';
 import { CredentialStore } from '../auth/credentials.js';
 import { createTokenProvider } from '../auth/session.js';
 import { readSiteConfig, SITE_CONFIG_FILE } from '../project/siteConfig.js';
 import type { CliIO } from './io.js';
+import { cliVersion, installedVersion } from './version.js';
 
 export const DEFAULT_API_URL = 'https://app.dealsystem.io';
 
@@ -27,6 +29,10 @@ export class CommandContext {
 	readonly projectDir: string;
 	readonly json: boolean;
 	readonly store: CredentialStore;
+	/** Versions-Header an den Core und Hinweise aus seinen Antworten (Vertrag Abschnitt 5). */
+	readonly channel: ClientChannel;
+	/** `fetch` für Anfragen an den Core (API und OAuth); signierte Speicher-Adressen bleiben unberührt. */
+	readonly fetch: FetchLike;
 	private apiInstance: DeployApi | undefined;
 
 	constructor(
@@ -55,6 +61,10 @@ export class CommandContext {
 		this.projectDir = dir ? (isAbsolute(dir) ? dir : resolve(io.cwd, dir)) : io.cwd;
 		this.json = this.options.json === true;
 		this.store = new CredentialStore(io.env);
+		this.channel = new ClientChannel(this.apiUrl, cliVersion(), () =>
+			installedVersion(this.projectDir, '@dealsystem/site'),
+		);
+		this.fetch = this.channel.wrap(io.fetch);
 	}
 
 	str(name: string): string | undefined {
@@ -81,10 +91,10 @@ export class CommandContext {
 						apiUrl: this.apiUrl,
 						env: this.io.env,
 						store: this.store,
-						fetch: this.io.fetch,
+						fetch: this.fetch,
 						now: () => this.io.now(),
 					}),
-					this.io.fetch,
+					this.fetch,
 				);
 		return this.apiInstance;
 	}

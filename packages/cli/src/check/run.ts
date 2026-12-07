@@ -1,7 +1,7 @@
 // Ein Prüflauf: Regeln je Stufe ausführen, Funde normalisieren und stabil sortieren.
 
-import { getRule, RULE_SET_VERSION, RULES } from './catalog.js';
-import { OutputContext, SourceContext } from './context.js';
+import { getRule, isHardRule, RULE_SET_VERSION, RULES } from './catalog.js';
+import { OutputContext, routeOfPage, SourceContext } from './context.js';
 import { cspForm } from './util/csp.js';
 import { createDirFileSet, IGNORED_DIRS } from './fileset.js';
 import type { RuleImpl } from './rule.js';
@@ -17,6 +17,7 @@ import type {
 	CheckStage,
 	FileSet,
 	Finding,
+	PageMeta,
 	RawFinding,
 	RuleMeta,
 	Severity,
@@ -64,7 +65,10 @@ function compareFindings(a: Finding, b: Finding): number {
 	return 0;
 }
 
-function normalize(meta: RuleMeta, raw: RawFinding, severity: Severity): Finding {
+/** Grenzen für `pages` im Ergebnis; gleich denen des Core (`SELF_SITE_CODE_SEO_LIMITS`). */
+export const PAGE_META_LIMITS = { pages: 500, path: 2000, title: 300, description: 1000 } as const;
+
+function normalize(meta: RuleMeta, raw: RawFinding, severity: Severity, downgraded = false): Finding {
 	return {
 		rule: meta.id,
 		severity,
@@ -73,7 +77,27 @@ function normalize(meta: RuleMeta, raw: RawFinding, severity: Severity): Finding
 		column: raw.column ?? null,
 		message: raw.message,
 		fix: raw.fix ?? meta.fix,
+		...(downgraded ? { downgraded: true as const } : {}),
 	};
+}
+
+/** Titel und Beschreibung je Seite der Ausgabe, nach Pfad sortiert und gekappt. */
+function collectPages(ctx: OutputContext): PageMeta[] {
+	const byPath = new Map<string, PageMeta>();
+	for (const page of ctx.contentPages()) {
+		const path = routeOfPage(page);
+		// `a.html` und `a/index.html` ergeben dieselbe Route: die erste gilt. Zu lange Pfade fallen weg.
+		if (byPath.has(path) || path.length > PAGE_META_LIMITS.path) continue;
+		const { title, description } = ctx.pageMeta(page);
+		byPath.set(path, {
+			path,
+			title: title ? title.slice(0, PAGE_META_LIMITS.title) : null,
+			description: description ? description.slice(0, PAGE_META_LIMITS.description) : null,
+		});
+	}
+	return [...byPath.values()]
+		.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
+		.slice(0, PAGE_META_LIMITS.pages);
 }
 
 /** Meldung einer Regel, die selbst abgestürzt ist: nie still verschlucken, aber den Lauf nicht abbrechen. */
@@ -107,6 +131,12 @@ export async function runCheck(options: CheckOptions): Promise<CheckResult> {
 	const findings: Finding[] = [];
 	const severityOf = (meta: RuleMeta, raw: RawFinding): Severity =>
 		options.severityOverrides?.[meta.id] ?? raw.severity ?? meta.severity;
+	/** Fund mit Schweregrad; bei `lenient` werden Fehler nicht harter Regeln zu Warnungen. */
+	const push = (meta: RuleMeta, raw: RawFinding): void => {
+		const severity = severityOf(meta, raw);
+		const downgrade = options.lenient === true && severity === 'error' && !(meta.hard ?? isHardRule(meta.id));
+		findings.push(normalize(meta, raw, downgrade ? 'warning' : severity, downgrade));
+	};
 
 	const sourceCtx = source && stages.includes('source') ? new SourceContext(source, options) : null;
 	const outputCtx = output && stages.includes('output') ? new OutputContext(output, options) : null;
@@ -137,7 +167,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckResult> {
 		} catch (error) {
 			raws = [crashFinding(meta, error)];
 		}
-		for (const raw of raws) findings.push(normalize(meta, raw, severityOf(meta, raw)));
+		for (const raw of raws) push(meta, raw);
 	}
 
 	for (const plugin of options.plugins ?? []) {
@@ -146,7 +176,7 @@ export async function runCheck(options: CheckOptions): Promise<CheckResult> {
 		for (const raw of raws) {
 			const meta = metas.get(raw.rule) ?? getRule(raw.rule);
 			if (!meta || disabled.has(meta.id)) continue;
-			findings.push(normalize(meta, raw, severityOf(meta, raw)));
+			push(meta, raw);
 		}
 	}
 
@@ -158,7 +188,14 @@ export async function runCheck(options: CheckOptions): Promise<CheckResult> {
 	);
 	const errors = unique.filter((f) => f.severity === 'error');
 	const warnings = unique.filter((f) => f.severity === 'warning');
-	return { passed: errors.length === 0, ruleSetVersion: RULE_SET_VERSION, stages, errors, warnings };
+	return {
+		passed: errors.length === 0,
+		ruleSetVersion: RULE_SET_VERSION,
+		stages,
+		errors,
+		warnings,
+		...(outputCtx ? { pages: collectPages(outputCtx) } : {}),
+	};
 }
 
 export { RULES };

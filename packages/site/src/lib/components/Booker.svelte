@@ -12,7 +12,8 @@ Fragen, Reihenfolge) richtet der Kunde im CRM unter Kalender → Buchungsseiten 
 dann Termin“ (`contact_first`), fragt der Baustein zuerst Kontaktdaten und Fragen ab und zeigt danach die freien
 Zeiten; sonst umgekehrt. Zeiten erscheinen in der Zeitzone des
 Besuchers, die des Kalenders steht als Hinweis dabei. Farben und Rundungen wie bei `<LeadForm>` über
-CSS-Variablen, z. B. `--ds-color-primary`.
+CSS-Variablen, z. B. `--ds-color-primary`. Über dem Absenden steht immer der Datenschutz-Hinweis mit Link auf
+`/datenschutz`; er lässt sich nicht abschalten oder ändern.
 -->
 <script lang="ts" module>
 	import type { Snippet } from 'svelte';
@@ -28,8 +29,6 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 		headingLevel?: 2 | 3 | 4;
 		/** Text der Schaltfläche. Standard „Termin buchen“. */
 		submitLabel?: string;
-		/** Adresse der Datenschutzerklärung. Standard `/datenschutz`. */
-		privacyHref?: string;
 		/**
 		 * Einzelne Texte statt der Standardtexte, z. B. `{ phone: 'Mobilnummer' }`. Alle Texte folgen der Anrede aus
 		 * dem CRM (Sie oder Du); Platzhalter wie `{label}` setzt das SDK ein.
@@ -74,7 +73,8 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 	import { consent } from '../consent/consent.svelte.js';
 	import { navigateTo } from '../internal/navigate.js';
 	import { BOOKER_TEXTS } from '../texts/booker.js';
-	import { fillText, pickTexts } from '../texts/resolve.js';
+	import { PRIVACY_NOTE_HREF, PRIVACY_NOTE_TEXTS } from '../texts/form.js';
+	import { fillText, pickTexts, siteSalutation } from '../texts/resolve.js';
 	import LeadHoneypot from './LeadHoneypot.svelte';
 
 	let {
@@ -82,7 +82,6 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 		days = 14,
 		headingLevel = 2,
 		submitLabel,
-		privacyHref = '/datenschutz',
 		texts,
 		addressLabels,
 		locationLabels,
@@ -100,6 +99,8 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 		...Object.fromEntries(Object.entries(addressLabels ?? {}).filter(([, v]) => typeof v === 'string')),
 	};
 	const t = pickTexts(BOOKER_TEXTS, overrides);
+	// Fest, nicht über `texts` änderbar.
+	const privacyNote = PRIVACY_NOTE_TEXTS[siteSalutation()].booking;
 	const [requiredBefore, requiredAfter = ''] = t.requiredHint.split('{star}');
 	// svelte-ignore state_referenced_locally
 	const client = createBookingClient(booking, {
@@ -435,9 +436,9 @@ CSS-Variablen, z. B. `--ds-color-primary`.
 {/snippet}
 
 {#snippet privacy()}
-	<p class="ds-booker__privacy">
-		{t.privacy}
-		<a href={privacyHref}>{t.privacyLink}</a>.
+	<p class="ds-booker__privacy" data-ds-privacy-note>
+		{privacyNote.before}
+		<a href={PRIVACY_NOTE_HREF}>{privacyNote.link}</a>.
 	</p>
 {/snippet}
 

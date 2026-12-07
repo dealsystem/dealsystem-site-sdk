@@ -3,6 +3,7 @@
 // nichts wird ausgeführt.
 import { parse } from 'svelte/compiler';
 import { explainSlotKey, SLOT_KEY_RULE } from '../keys.js';
+import { slotAliases } from '../slots.js';
 import type { ContentSlotDef, ContentSlotLinkValue, ContentSlotType } from '../types.js';
 
 const PACKAGE = '@dealsystem/site';
@@ -311,18 +312,52 @@ export function scanSlots(code: string, file: string): FoundSlot[] {
 		}
 		const required = attributes.get('required');
 		if (required && staticAttribute(required) === true) slot.required = true;
-		const aliases = attributes.get('aliases');
-		if (aliases) {
-			const value = staticAttribute(aliases);
+		// `renamedFrom` (ab SDK 1.0) und das veraltete `aliases`: im Manifest zusammen unter `aliases`.
+		let renamedFrom: string[] = [];
+		const renamedAttribute = attributes.get('renamedFrom');
+		if (renamedAttribute) {
+			const value = staticAttribute(renamedAttribute);
+			if (typeof value !== 'string' && !Array.isArray(value)) {
+				throw new SlotScanError(
+					file,
+					line,
+					`Slot "${key}": renamedFrom muss ein fester früherer Schlüssel oder eine feste Liste sein, z. B. renamedFrom="start.titel" oder renamedFrom={['start.titel']}.`,
+				);
+			}
+			renamedFrom = typeof value === 'string' ? [value] : value;
+			for (const old of renamedFrom) {
+				const invalidOld = explainSlotKey(old);
+				if (invalidOld) {
+					throw new SlotScanError(
+						file,
+						line,
+						`Slot "${key}": renamedFrom "${old}" ist kein gültiger Schlüssel: ${invalidOld.reasons.join('; ')}.`,
+					);
+				}
+				if (old === key) {
+					throw new SlotScanError(
+						file,
+						line,
+						`Slot "${key}": renamedFrom nennt den eigenen Schlüssel. Lass ihn weg.`,
+					);
+				}
+			}
+		}
+		let aliases: string[] = [];
+		const aliasesAttribute = attributes.get('aliases');
+		if (aliasesAttribute) {
+			const value = staticAttribute(aliasesAttribute);
 			if (!Array.isArray(value)) {
 				throw new SlotScanError(
 					file,
 					line,
-					`Slot "${key}": aliases muss eine feste Liste sein, z. B. aliases={['start.titel']}.`,
+					`Slot "${key}": aliases muss eine feste Liste sein, z. B. aliases={['start.titel']}. Neu heißt es renamedFrom.`,
 				);
 			}
-			slot.aliases = value;
+			aliases = value;
 		}
+		const all = slotAliases(renamedFrom, aliases);
+		if (all.length > 0) slot.aliases = all;
 		return slot;
 	};
 
