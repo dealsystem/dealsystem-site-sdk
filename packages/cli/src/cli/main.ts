@@ -208,7 +208,7 @@ export const COMMANDS: Record<string, CommandDef> = {
 	},
 	status: {
 		summary:
-			'Workspace und Nutzer der Anmeldung, Seite (ID, Slug), Live-Version, Rechtstexte, letzte Versionen, Domains',
+			'Workspace und Nutzer der Anmeldung, Seite (ID, Slug), Live-Version, Rechtstexte, Terminbuchungen (Buchungsseite, buchbar oder Grund), letzte Versionen, Domains',
 		usage: 'dealsystem status',
 		options: {},
 		flags: [],

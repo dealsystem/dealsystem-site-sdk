@@ -108,6 +108,25 @@ export interface ReleaseResult {
 	warnings: CheckFinding[];
 }
 
+/**
+ * Eine Terminbuchung der Seite, wie `GET /websites/{id}/bookings` sie liefert (nur, was die CLI braucht). Je Schlüssel
+ * unter `booking` in `dealsystem.config.ts`, den DealSystem aus einer hochgeladenen Version kennt.
+ */
+export interface WebsiteBooking {
+	key: string;
+	/** Bezeichnung aus dem Code; fremder Text. */
+	label: string | null;
+	/** Zugeordnete Terminart (im CRM „Buchungsseite“); `name` ist fremder Text. `null` = keine zugeordnet. */
+	eventType: { id: string; name: string; slug: string; isActive: boolean } | null;
+	/** Nimmt die Seite unter diesem Schlüssel jetzt Buchungen an? */
+	accepting: boolean;
+	/**
+	 * Grund, wenn nicht: `inactive`, `no_event_type`, `event_type_inactive`, `termine_app_disabled` oder ein Wert, den
+	 * diese CLI noch nicht kennt. `null`, wenn sie annimmt.
+	 */
+	unavailableReason: string | null;
+}
+
 /** Workspace und Nutzer hinter dem Token (`GET /api/v1/meta/whoami`). */
 export interface WhoAmI {
 	workspace: { id: string; name: string };
@@ -138,6 +157,11 @@ export interface DeployApi {
 	getSourceDownload(id: string, versionId: string): Promise<SourceDownload>;
 	/** Lädt das Quellpaket; bricht ab, sobald mehr als `maxBytes` kommen. */
 	downloadSource(source: SourceDownload, maxBytes: number): Promise<Uint8Array>;
+	/**
+	 * Terminbuchungen der Seite mit Zuordnung und ob sie Buchungen annehmen (`GET /websites/{id}/bookings`, Scope
+	 * `website:read`). `null`, wenn die Antwort keine Liste enthält. Ein älterer Core kennt den Pfad nicht (Fehler).
+	 */
+	listBookings(id: string): Promise<WebsiteBooking[] | null>;
 	/** Website-Texte und Bild-Plätze der Seite (`GET /websites/{id}/slots`). */
 	listSlots(id: string): Promise<WebsiteSlot[]>;
 	/** Foto für einen Bild-Platz, Schritt 1: signierte PUT-Adresse (`POST /websites/{id}/media`). */

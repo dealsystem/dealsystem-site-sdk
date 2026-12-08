@@ -9,7 +9,9 @@ Kunde im CRM Texte, Formulare oder Rechtstexte geändert haben; `.dealsystem/con
 alten Stand. Ob Impressum und Datenschutzerklärung eingetragen sind, sagt `status` (Zeile „Rechtstexte im
 CRM“), nicht diese Datei.
 
-Mit dem Menschen sprichst du in seiner Sprache und Anrede, auch in Auswahl-Optionen und Zwischenmeldungen.
+Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen. Beispiel: „Ich lade
+jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. Die Anrede der Website
+(`npx dealsystem sync`) gilt nur für die Texte der Website. Auch Auswahl-Optionen stehen in seiner Anrede.
 Die Texte der Website stehen in der Anrede der Website: `npx dealsystem sync` nennt sie in der Zeile „Anrede
 der Website: Sie.“ bzw. „Anrede der Website: du.“; ist keine gesetzt, fehlt die Zeile. Mit `--json` stehen
 Anrede und Firmendaten in `data.site` (`name`, `primaryHost`, `locale`, `salutation`, `company`, `email`,
@@ -51,7 +53,9 @@ besteht `npx dealsystem check` schon, bevor du etwas änderst. Halte das so.
 
 Git ist für die Website nicht nötig; jede hochgeladene Version liegt im CRM. Auf einem Mac nutzt du `git` nur,
 wenn `xcode-select -p` gelingt und unter dem genannten Pfad `usr/bin/git` liegt. Sonst rufst du kein `git` auf:
-macOS startet dann einen minutenlangen Download der Befehlszeilen-Werkzeuge.
+macOS startet dann einen minutenlangen Download der Befehlszeilen-Werkzeuge. Auf dem Mac: Gelingt `xcode-select -p`
+nicht, ruf weder `git` noch `python3`, `make`, `clang` oder `cc` auf, auch nicht mit `--version`; jedes davon öffnet
+den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“. JSON liest du mit `node -e`.
 
 ## 2. Anmelden
 
@@ -195,9 +199,9 @@ npx dealsystem deploy -m "Startseite überarbeitet"
 ```
 
 prüft, baut die Seite lokal (`vite build`), lädt hoch und wartet, bis DealSystem die Seite erzeugt hat. Am
-Ende steht die Adresse der Vorschau; sie ist noch nicht öffentlich. Prüf sie nur kurz (Seite lädt, eine
-Stichprobe, Datenschutz-Hinweis am Formular), nicht minutenlang. Gib dem Menschen die Adresse und bitte ihn,
-sie sich anzusehen. Veröffentlicht läuft die Seite zuerst unter einer Adresse wie `<name>.dealsystem.site`;
+Ende steht die Adresse der Vorschau; sie ist noch nicht öffentlich. Von der Vorschau lädst du höchstens eine
+Seite, die Startseite: Sie lädt, das Menü ist sichtbar, fertig. Kein Durchklicken, keine weiteren Seiten, keine
+Serien von Bildschirmfotos. Gib dem Menschen die Adresse und bitte ihn, sie sich anzusehen. Veröffentlicht läuft die Seite zuerst unter einer Adresse wie `<name>.dealsystem.site`;
 eine eigene Domain kommt später (Schritt 8).
 
 Die Ausgabe beginnt mit „Hochgeladen: Vorschau von Version … – <Adresse>. Noch nicht live.“ Darunter steht der
@@ -214,6 +218,12 @@ Lies diesen Stand, bevor du den Menschen etwas fragst. Hat er im CRM schon live 
 verbunden oder Texte geändert (dabei entstehen neue Versionen), ist das normal: Fass es neutral in einem Satz
 zusammen („Du hast im CRM schon live geschaltet und die Domain verbunden, prima.“). Nicht nachforschen, nicht
 fragen, wer das war.
+
+**Aussagen zum Stand im CRM (Terminbuchung, Live-Version, Domain, Rechtliches) nur nach frischem
+`npx dealsystem status`**; was die Vorschau oder `npm run dev` anzeigt, ist kein Beweis. `status` nennt dazu je
+Terminbuchung die zugeordnete Buchungsseite und „buchbar“, sonst den Grund (Zeile „Terminbuchungen“; mit `--json`
+in `data.bookings`: `key`, `label`, `eventType`, `accepting`, `unavailableReason`; `null`, wenn der Stand unbekannt
+ist).
 
 Nennt `deploy` Dateien, die „nicht hochgeladen“ wurden, weil sie direkt im Projektordner liegen: Was die Seite
 braucht, gehört nach `static/` oder `src/`.

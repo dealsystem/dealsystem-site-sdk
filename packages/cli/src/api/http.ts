@@ -16,6 +16,7 @@ import type {
 	VersionCheckResult,
 	VersionSummary,
 	Website,
+	WebsiteBooking,
 	WebsiteDetails,
 	WebsiteDomain,
 	WebsiteSlot,
@@ -206,6 +207,29 @@ function normalizeSlot(raw: unknown): WebsiteSlot {
 		inUse: o.inUse !== false,
 		overridden: o.overridden === true,
 		mediaId: str(value.mediaId),
+	};
+}
+
+/** Eine Terminbuchung aus `GET /websites/{id}/bookings`; ohne Schlüssel `null`. Nimmt an nur bei `accepting: true`. */
+function normalizeBooking(raw: unknown): WebsiteBooking | null {
+	const o = obj(raw);
+	const key = str(o.key);
+	if (!key) return null;
+	const et = o.eventType && typeof o.eventType === 'object' ? obj(o.eventType) : null;
+	const accepting = o.accepting === true;
+	return {
+		key,
+		label: str(o.label),
+		eventType: et
+			? {
+					id: str(et.id) ?? '',
+					name: str(et.name) ?? '',
+					slug: str(et.slug) ?? '',
+					isActive: et.isActive !== false,
+				}
+			: null,
+		accepting,
+		unavailableReason: accepting ? null : (str(o.unavailableReason) ?? 'unknown'),
 	};
 }
 
@@ -461,6 +485,12 @@ export class HttpDeployApi implements DeployApi {
 			confirm: true,
 		});
 		return this.release(raw, versionId ?? '');
+	}
+
+	async listBookings(id: string): Promise<WebsiteBooking[] | null> {
+		const o = obj(await this.call('GET', `/websites/${encodeURIComponent(id)}/bookings`));
+		if (!Array.isArray(o.bookings)) return null;
+		return o.bookings.map(normalizeBooking).filter((b): b is WebsiteBooking => b !== null);
 	}
 
 	async listSlots(id: string): Promise<WebsiteSlot[]> {

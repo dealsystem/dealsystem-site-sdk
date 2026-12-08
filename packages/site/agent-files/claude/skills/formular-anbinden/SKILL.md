@@ -5,6 +5,10 @@ description: Ein Kontakt- oder Anfrageformular einbauen oder ändern, dessen Ein
 
 # Formular anbinden
 
+**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen.** Beispiel: „Ich
+lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. Die Anrede der Website
+(`npx dealsystem sync`) gilt nur für die Texte der Website.
+
 Nachschlagen: `node_modules/@dealsystem/site/docs/konfiguration.md` und `komponenten.md` (Abschnitt
 LeadForm).
 

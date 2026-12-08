@@ -59,6 +59,14 @@ export default defineSite({
 Ohne `eventType` oder bei einem unbekannten Slug wählt der Kunde die Terminart im CRM; bis dahin zeigt der
 Baustein den Ausweichkontakt (Telefon und E-Mail aus den Firmendaten).
 
+**„Die Terminbuchung ist zurzeit nicht verfügbar“** zeigt `<Booker>`, wenn DealSystem unter diesem Schlüssel keine
+Buchung annimmt (Site-API `booking_unavailable`): keine Terminart zugeordnet, die Buchung im CRM ausgeschaltet, die
+Terminart inaktiv oder die App „Termine“ aus; in der Vorschau auch, wenn die Version den Schlüssel nicht kennt. Das
+gilt in der Vorschau wie live, die Vorschau ist dafür kein Sonderfall. Die Zuordnung im CRM (Eigene Website →
+Formulare, Abschnitt Terminbuchungen) wirkt sofort, ohne neues Hochladen; eine vorher geöffnete Seite zeigt den
+alten Stand, bis sie neu geladen ist. Den Stand jetzt nennt `npx dealsystem status` (Zeile „Terminbuchungen“).
+Sag dem Kunden nichts zum Zustand im CRM, was nur die Vorschau oder `npm run dev` zeigt.
+
 ## Fertiger Baustein
 
 ```svelte

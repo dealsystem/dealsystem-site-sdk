@@ -4,9 +4,10 @@
 		{
 			"target": ".claude/skills/aktualisieren/SKILL.md",
 			"source": "claude/skills/aktualisieren/SKILL.md",
-			"sha256": "9cfaf4323723c40d9a429dfb24f770c11817a4f4589ccabb8e70a3db84c662b3",
+			"sha256": "c7b63a45fb56ac9734a0588c6541b6d1bdf56a51fd6a174163fd6ce61c093dbb",
 			"previous": [
-				"8bd504fed74ebcc0034e65d363c0e487181200240ac13545747a56ef91ced2be"
+				"8bd504fed74ebcc0034e65d363c0e487181200240ac13545747a56ef91ced2be",
+				"9cfaf4323723c40d9a429dfb24f770c11817a4f4589ccabb8e70a3db84c662b3"
 			]
 		},
 		{
@@ -34,8 +35,9 @@
 		{
 			"target": ".claude/skills/domain-verbinden/SKILL.md",
 			"source": "claude/skills/domain-verbinden/SKILL.md",
-			"sha256": "46fc544c41b8f2901a064cad4f803b030352dd273a3600aea7f15360b06ad401",
+			"sha256": "04f06d012433224c8d2b97f2ea0085dfb2004a2ac53e0d7cca938c969e1d0a7a",
 			"previous": [
+				"46fc544c41b8f2901a064cad4f803b030352dd273a3600aea7f15360b06ad401",
 				"c850bf5e32c7d0b7811b61153c4f6b07b1489c63b2b1b0fb7afbf8e21890d4ba",
 				"e58e7771938962f7afa1b5dd3e7ac90a10b06bc275c8fa62b401fa8102f673c4"
 			]
@@ -43,8 +45,9 @@
 		{
 			"target": ".claude/skills/erster-entwurf/SKILL.md",
 			"source": "claude/skills/erster-entwurf/SKILL.md",
-			"sha256": "4ec5eb8979dfee5c19458d7c5f2db32b20028556431b338620d6e79d965bc1de",
+			"sha256": "7fa5fa4f422887b7ba6f1b18bfabbba435e2b802a09e4c8e9706afe00328c551",
 			"previous": [
+				"4ec5eb8979dfee5c19458d7c5f2db32b20028556431b338620d6e79d965bc1de",
 				"8e6b2b2a0454746d7932fc5be531024bfbe94ff29f13b9f34573c488ca7d170b",
 				"c430c3ed5137dd1475a089a95c00a01a04c274e7e566defe5be1d2bcecdbd6e5"
 			]
@@ -61,11 +64,12 @@
 		{
 			"target": ".claude/skills/formular-anbinden/SKILL.md",
 			"source": "claude/skills/formular-anbinden/SKILL.md",
-			"sha256": "48700667a28bdcb33600f44c7a647d22da6243118371aba1697c1e95643edcc2",
+			"sha256": "a8623356e1c5bd63401d99bf209756f8d4409080d13703a12febd98586587956",
 			"previous": [
 				"0b2919d101bedbee0512d2aaa6746287a78ecb54258f4d057212f9feef932b20",
 				"17f24d0c8a6955301ce25e8b8b0515bccddc3dba7b146f781910d655c65863a4",
 				"3c112d6c8b20e796be60efaf58ea68c3b7da4d6a79f1d690bbe40fe9d166a48e",
+				"48700667a28bdcb33600f44c7a647d22da6243118371aba1697c1e95643edcc2",
 				"657c8e6124bc3bbddf30a1d28c8c05adbbf8f7b688b7eadc05d4fce7a66a5386",
 				"7c66c5dc53e1351a80df3aa28367b0d1c19e7deaf7dc57dbac1e756a4bc21438",
 				"8b1a1848424840b75b7ae71645d9bd036286cff873d164f5162e72deef25873f",
@@ -127,8 +131,9 @@
 		{
 			"target": ".claude/skills/termin-buchung/SKILL.md",
 			"source": "claude/skills/termin-buchung/SKILL.md",
-			"sha256": "3efddc828d8f9354809cab621e37db18b469787c6b2646e934e9b8348f12c652",
+			"sha256": "7147593437c9f76ae8e86d52349b98f72c3ff6bb124340a2542f69f4bf0480d6",
 			"previous": [
+				"3efddc828d8f9354809cab621e37db18b469787c6b2646e934e9b8348f12c652",
 				"83c12011723b103a5563b8cb8a87cdb88970db6e2f8cd9822ceed4540378554e",
 				"846ba7ae48344aac54d845852d37e70883dace540d0946eb60028cf65428928a",
 				"89a098a6ebc75c31dd47d6d7afab93cdadc1e9a74e413c1d196a3608069ca17f",
@@ -141,7 +146,7 @@
 		{
 			"target": ".claude/skills/veroeffentlichen/SKILL.md",
 			"source": "claude/skills/veroeffentlichen/SKILL.md",
-			"sha256": "e39efa22e5b53c31277192ad5840c90e29b549b0ddf4132a7bffc5ac837a9f2f",
+			"sha256": "725fe4d89878f6c65059b48f9e8ba62c1c0a3df6ad59155c78f51e2789a97881",
 			"previous": [
 				"04ec46db1cc600eb598974085de6557cf4ec55a124481bcf35ae061446fe0168",
 				"899d2cef2e5ea6b542d5687d5591c29a02a772226c4bf3b9dad6b3f5b6a9e694",
@@ -149,14 +154,16 @@
 				"bf0cafe73c95bf5851fff8f510a89b1968740c6d34108385eabfb82d157fe417",
 				"d200bd412b8809c6b6314f5533a5a38fe5775b811d1c9b78a93342a39fe5cc6a",
 				"d90bef01daea9e39e7c1c389af99b03a467aaebeb775786f1b36b1cb42bac5e0",
+				"e39efa22e5b53c31277192ad5840c90e29b549b0ddf4132a7bffc5ac837a9f2f",
 				"e77a89ab87335263471448d8c952c74851b449e65084d8e313361533c0f206d3"
 			]
 		},
 		{
 			"target": ".claude/skills/website-planen/SKILL.md",
 			"source": "claude/skills/website-planen/SKILL.md",
-			"sha256": "70cc3e49a76152f55251ae7facd9ad8649e72d1ffc6ddafd7429b54199d7aafa",
+			"sha256": "e21e3d9f3bdb5ef932d39862fdbac71ce470f37d4b9d27b1046b39323be6585b",
 			"previous": [
+				"70cc3e49a76152f55251ae7facd9ad8649e72d1ffc6ddafd7429b54199d7aafa",
 				"90ad34ad84948ea1b1771cc1c25117273766d6f0d46c4218b0558859f916b1f8"
 			]
 		},

@@ -218,6 +218,111 @@ describe('status: Workspace, Nutzer und Seite', () => {
 	});
 });
 
+// Dreh 08.12.2026: Der Agent behauptete nach dem Veröffentlichen „Terminbuchung zurzeit nicht verfügbar, im CRM fehlt
+// eine Terminart“, obwohl die Buchungsseite längst zugeordnet war. `status` nennt jetzt den Stand aus dem CRM.
+describe('status: Terminbuchungen', () => {
+	beforeEach(loggedIn);
+	/** Eintrag wie `SelfSiteBookingView` des Core (Auszug plus Felder, die die CLI nicht liest). */
+	const view = (over: Record<string, unknown>) => ({
+		key: 'erstgespraech',
+		label: 'Erstgespräch',
+		eventType: { id: 'e1', name: 'Erstgespräch 30 Min', slug: 'erstgespraech', isActive: true },
+		isActive: true,
+		codeEventTypeSlug: 'erstgespraech',
+		codeEventTypeId: 'e1',
+		source: 'code',
+		accepting: true,
+		unavailableReason: null,
+		confirmationSubject: null,
+		...over,
+	});
+
+	it('nennt je Schlüssel die Buchungsseite und ob sie buchbar ist, sonst den Grund; auch in data.bookings', async () => {
+		server.state.bookings = [
+			view({}),
+			view({ key: 'besichtigung', eventType: null, accepting: false, unavailableReason: 'no_event_type' }),
+			view({
+				key: 'beratung',
+				eventType: { id: 'e2', name: 'Beratung', slug: 'beratung', isActive: false },
+				accepting: false,
+				unavailableReason: 'event_type_inactive',
+			}),
+			view({ key: 'rueckruf', isActive: false, accepting: false, unavailableReason: 'inactive' }),
+			view({ key: 'neu', accepting: false, unavailableReason: 'etwas_neues' }),
+		];
+		const r = await runCli(io, 'status');
+		expect(r.code).toBe(0);
+		expect(r.stdout).toContain(
+			[
+				'Terminbuchungen (Stand im CRM jetzt):',
+				'  erstgespraech: Buchungsseite „Erstgespräch 30 Min“, buchbar',
+				'  besichtigung: nicht buchbar, im CRM ist keine Buchungsseite zugeordnet (Eigene Website → Formulare, Abschnitt Terminbuchungen)',
+				'  beratung: Buchungsseite „Beratung“, nicht buchbar, die zugeordnete Buchungsseite ist im CRM unter Kalender → Buchungsseiten ausgeschaltet',
+				'  rueckruf: Buchungsseite „Erstgespräch 30 Min“, nicht buchbar, im CRM ausgeschaltet (Eigene Website → Formulare, Abschnitt Terminbuchungen)',
+				'  neu: Buchungsseite „Erstgespräch 30 Min“, nicht buchbar, Grund laut DealSystem: etwas_neues',
+			].join('\n'),
+		);
+		const j = await runCli(io, 'status', '--json');
+		expect(j.json.data.bookings).toHaveLength(5);
+		expect(j.json.data.bookings[0]).toEqual({
+			key: 'erstgespraech',
+			label: 'Erstgespräch',
+			eventType: { id: 'e1', name: 'Erstgespräch 30 Min', slug: 'erstgespraech', isActive: true },
+			accepting: true,
+			unavailableReason: null,
+		});
+		expect(j.json.data.bookings[1]).toMatchObject({
+			eventType: null,
+			accepting: false,
+			unavailableReason: 'no_event_type',
+		});
+	});
+
+	it('Termine-App aus; Namen aus dem CRM ohne Steuerzeichen', async () => {
+		server.state.bookings = [
+			view({
+				eventType: { id: 'e1', name: 'Erst\u001b[31mgespräch\nX', slug: 'x', isActive: true },
+				accepting: false,
+				unavailableReason: 'termine_app_disabled',
+			}),
+		];
+		const r = await runCli(io, 'status');
+		expect(r.stdout).toContain(
+			'  erstgespraech: Buchungsseite „Erstgespräch X“, nicht buchbar, die App „Termine“ ist in diesem Workspace nicht aktiv',
+		);
+	});
+
+	it('ohne Terminbuchungen: „keine“, data.bookings ist leer', async () => {
+		const r = await runCli(io, 'status');
+		expect(r.stdout).toContain(
+			'Terminbuchungen: keine (DealSystem kennt sie erst aus einer hochgeladenen Version).',
+		);
+		expect((await runCli(io, 'status', '--json')).json.data.bookings).toEqual([]);
+	});
+
+	it('älterer Core ohne den Endpunkt (404 bzw. 401 mit CLI-Token) oder Fehler: „unbekannt“, kein Abbruch', async () => {
+		server.state.bookings = null;
+		for (const as401 of [false, true]) {
+			server.state.unknownPathsAs401 = as401;
+			const r = await runCli(io, 'status');
+			expect(r.code, String(as401)).toBe(0);
+			expect(r.stdout).toContain('Terminbuchungen: unbekannt (DealSystem hat den Stand nicht geliefert).');
+			expect(r.stdout).toContain('Domains:');
+			const j = await runCli(io, 'status', '--json');
+			expect(j.code).toBe(0);
+			expect(j.json.data.bookings).toBeNull();
+			expect(j.json.data.site).toMatchObject({ id: SITE_ID });
+		}
+		server.state.unknownPathsAs401 = false;
+		for (const status of [403, 500]) {
+			server.state.bookingsStatus = status;
+			const r = await runCli(io, 'status');
+			expect(r.code, String(status)).toBe(0);
+			expect(r.stdout).toContain('Terminbuchungen: unbekannt');
+		}
+	});
+});
+
 describe('status ohne Anmeldung', () => {
 	it('nennt die lokale Seite und den Weg zum Login', async () => {
 		const r = await runCli(io, 'status');

@@ -57,19 +57,19 @@ const COMPONENT_GROUPS = [
 
 /** Skills des Starters in der Reihenfolge, in der sie meist gebraucht werden. */
 const SKILLS = [
-	['website-planen', 'Ziel und Seiten festlegen'],
-	['erster-entwurf', 'erste Fragen, Entwurf lokal zeigen'],
-	['neue-seite', 'neue Seite oder Abschnitt'],
+	['website-planen', 'Ziel, Seiten'],
+	['erster-entwurf', 'Anfang, lokaler Entwurf'],
+	['neue-seite', 'auch Abschnitt'],
 	['bild-einbauen', 'Foto des Kunden'],
 	['formular-anbinden', 'Anfrageformular, Ratgeber, Testlauf'],
 	['funnel-mehrstufig', 'Formular in Schritten'],
 	['termin-buchung', 'Terminbuchung, Testlauf'],
 	['extern-einbinden', 'Video, Karte, fremdes Skript'],
-	['angebote-einbauen', 'Angebote, Sammlungen aus dem CRM'],
+	['angebote-einbauen', 'Sammlungen aus dem CRM'],
 	['prueffehler-beheben', 'Meldungen von `check`'],
-	['veroeffentlichen', 'hochladen, Vorschau, veröffentlichen'],
+	['veroeffentlichen', 'hochladen, Vorschau, live'],
 	['domain-verbinden', 'eigene Domain'],
-	['aktualisieren', 'SDK aktualisieren'],
+	['aktualisieren', 'neue SDK-Version'],
 ];
 
 /** Reihenfolge und Gruppen der Komponenten in der Übersicht. */
@@ -461,16 +461,16 @@ async function build() {
 		throw new Error(`SKILLS passt nicht zu den Skills des Starters: ${skillDirs.join(', ')}.`);
 	}
 	const docsIndex = [
-		['ablauf.md', 'Weg bis zur fertigen Seite'],
-		['komponenten.md', 'Bausteine mit Beispielen'],
-		['inhalte.md', 'Sammlungen (Angebote) laden'],
+		['ablauf.md', 'ganzer Ablauf'],
+		['komponenten.md', 'Bausteine'],
+		['inhalte.md', 'Sammlungen laden'],
 		['konfiguration.md', 'Formulare, Sammlungen, Termine'],
 		['gestaltung.md', 'Farben, Schrift, Bilder, Barrierefreiheit'],
 		['rechtstexte.md', 'Impressum, Datenschutz, Cookie-Hinweis'],
 		['extern.md', 'Videos, Widgets, fremde Skripte'],
 		['seo.md', 'Titel, Vorschaubild, Favicon, noindex'],
 		['regeln.md', 'Prüfregeln mit Korrektur'],
-		['befehle.md', 'Befehle mit Optionen'],
+		['befehle.md', 'Optionen, Exit-Codes'],
 		['upgrade.md', 'neue Hauptversion'],
 	];
 	for (const [file] of docsIndex) {

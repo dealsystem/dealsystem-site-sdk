@@ -104,7 +104,7 @@ SDK und CLI im Projekt auf die neueste Version bringen (auch über eine Hauptver
 
 ## `dealsystem status`
 
-Workspace und Nutzer der Anmeldung, Seite (ID, Slug), Live-Version, Rechtstexte, letzte Versionen, Domains.
+Workspace und Nutzer der Anmeldung, Seite (ID, Slug), Live-Version, Rechtstexte, Terminbuchungen (Buchungsseite, buchbar oder Grund), letzte Versionen, Domains.
 
 ## Exit-Codes
 

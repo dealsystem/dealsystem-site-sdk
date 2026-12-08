@@ -5,13 +5,18 @@ description: Das SDK und die CLI eines bestehenden Website-Projekts auf den neue
 
 # SDK aktualisieren
 
+**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen.** Beispiel: „Ich
+lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. Die Anrede der Website
+(`npx dealsystem sync`) gilt nur für die Texte der Website.
+
 Nachschlagen: `node_modules/@dealsystem/site/docs/upgrade.md` (nach dem Aktualisieren lesen: Es steht die
 Fassung der neuen Version dort).
 
 1. Ist das Projekt schon ein Git-Repository und `git` nutzbar, zuerst den aktuellen Stand committen. Auf dem
    Mac nur, wenn `xcode-select -p` gelingt und unter dem genannten Pfad `usr/bin/git` liegt; sonst kein `git`
-   aufrufen (macOS startet sonst einen minutenlangen Download). Ohne Git ist das kein Problem: Jede
-   hochgeladene Version liegt im CRM.
+   aufrufen. Auf dem Mac: Gelingt `xcode-select -p` nicht, ruf weder `git` noch `python3`, `make`, `clang` oder
+   `cc` auf, auch nicht mit `--version`; jedes davon öffnet den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“.
+   JSON liest du mit `node -e`. Ohne Git ist das kein Problem: Jede hochgeladene Version liegt im CRM.
 2. `npx dealsystem@latest upgrade`. Der Befehl installiert die neuesten Pakete, stellt `svelte.config.js`,
    `vite.config.ts` und die Agenten-Dateien her und prüft danach. Er nennt die Versionen vorher und nachher.
    Scheitert `npm install`, ist nichts geändert: Fehlermeldung lesen, beheben, erneut.

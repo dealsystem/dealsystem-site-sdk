@@ -1,6 +1,7 @@
 // `dealsystem init` (Seite wählen oder anlegen, `siteId` eintragen) und `dealsystem status`.
 
 import { writeFileSync } from 'node:fs';
+import { bookingStatusLines } from '../api/bookings.js';
 import { ApiError, CliError, EXIT } from '../api/errors.js';
 import {
 	legalStatus,
@@ -176,6 +177,9 @@ export async function statusCommand(ctx: CommandContext): Promise<CommandResult>
 		}
 		throw e;
 	}
+	// Terminbuchungen fehlertolerant und erst danach (keine zweite Token-Erneuerung nebenher): Ein älterer Core (404, mit
+	// CLI-Token 401 bei unbekanntem Pfad), fehlende Rechte (403) oder ein Netzfehler machen den Stand nur unbekannt.
+	const bookings = await api.listBookings(local.id).catch(() => null);
 	const live = site.liveVersion;
 	const legal = legalStatus(site);
 	const state = siteState(site);
@@ -186,6 +190,7 @@ export async function statusCommand(ctx: CommandContext): Promise<CommandResult>
 		`Live: ${live ? `Version ${live.number}${liveVersionOrigin(live)}` : 'noch nichts live'}`,
 		...(live ? [OWNER_CHANGES_LINE] : []),
 		legalStatusLine(legal),
+		...bookingStatusLines(bookings),
 		'Letzte Versionen:',
 		...(versions.length
 			? versions.map((v) =>
@@ -208,9 +213,11 @@ export async function statusCommand(ctx: CommandContext): Promise<CommandResult>
 	];
 	// `site`: Angaben der Seite plus Stand (`SiteState`, gleiche Felder wie bei `deploy`). Gemeinsam sind nur
 	// `status` (derselbe Wert) und `publicUrl` (bei älterem Core sonst `null`); `site.liveVersion` bleibt das Objekt.
+	// `bookings` (additiv seit 1.0.2): Liste wie `GET /websites/{id}/bookings` (nur die Felder von `WebsiteBooking`),
+	// `null` = Stand unbekannt.
 	return {
 		exitCode: EXIT.ok,
-		data: { ...base, site: { ...site, ...state }, versions, legal },
+		data: { ...base, site: { ...site, ...state }, versions, legal, bookings },
 		text: lines.join('\n'),
 	};
 }

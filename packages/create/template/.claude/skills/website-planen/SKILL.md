@@ -5,6 +5,10 @@ description: Ziel und Aufbau einer Website festlegen, bevor gebaut wird, für je
 
 # Website planen: erst das Ziel, dann die Struktur
 
+**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen.** Beispiel: „Ich
+lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. Die Anrede der Website
+(`npx dealsystem sync`) gilt nur für die Texte der Website.
+
 Nur bei Bedarf: `node_modules/@dealsystem/site/docs/komponenten.md` (Abschnitt des Bausteins).
 
 ## 1. Ziel klären
