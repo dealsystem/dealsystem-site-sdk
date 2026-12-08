@@ -9,9 +9,9 @@ Kunde im CRM Texte, Formulare oder Rechtstexte geändert haben; `.dealsystem/con
 alten Stand. Ob Impressum und Datenschutzerklärung eingetragen sind, sagt `status` (Zeile „Rechtstexte im
 CRM“), nicht diese Datei.
 
-Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen. Beispiel: „Ich lade
-jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. Die Anrede der Website
-(`npx dealsystem sync`) gilt nur für die Texte der Website. Auch Auswahl-Optionen stehen in seiner Anrede.
+Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen Zwischenmeldungen.
+Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und, wenn er dich duzt, nicht „Ich lade
+Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für die Texte der Website.
 Die Texte der Website stehen in der Anrede der Website: `npx dealsystem sync` nennt sie in der Zeile „Anrede
 der Website: Sie.“ bzw. „Anrede der Website: du.“; ist keine gesetzt, fehlt die Zeile. Mit `--json` stehen
 Anrede und Firmendaten in `data.site` (`name`, `primaryHost`, `locale`, `salutation`, `company`, `email`,
@@ -51,11 +51,10 @@ npm install
 Es entsteht eine fertige Seite mit Startseite, Angeboten, Kontaktformular, Impressum und Datenschutz. Sie
 besteht `npx dealsystem check` schon, bevor du etwas änderst. Halte das so.
 
-Git ist für die Website nicht nötig; jede hochgeladene Version liegt im CRM. Auf einem Mac nutzt du `git` nur,
-wenn `xcode-select -p` gelingt und unter dem genannten Pfad `usr/bin/git` liegt. Sonst rufst du kein `git` auf:
-macOS startet dann einen minutenlangen Download der Befehlszeilen-Werkzeuge. Auf dem Mac: Gelingt `xcode-select -p`
-nicht, ruf weder `git` noch `python3`, `make`, `clang` oder `cc` auf, auch nicht mit `--version`; jedes davon öffnet
-den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“. JSON liest du mit `node -e`.
+Git ist für die Website nicht nötig; jede hochgeladene Version liegt im CRM. Auf dem Mac: Gelingt `xcode-select -p`
+nicht oder liegt unter dem genannten Pfad kein `usr/bin/git`, ruf weder `git` noch `python3`, `make`, `clang` oder
+`cc` auf, auch nicht mit `--version`; jedes davon öffnet den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“. JSON
+liest du mit `node -e`.
 
 ## 2. Anmelden
 

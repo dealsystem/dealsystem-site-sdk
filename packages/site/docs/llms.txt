@@ -13,8 +13,8 @@ Beginne mit agents-block.md. Die übrigen Seiten sind Nachschlagewerke zu je ein
 - [konfiguration.md](konfiguration.md): Formulare, Sammlungen, Termine
 - [gestaltung.md](gestaltung.md): Farben, Schrift, Bilder, Barrierefreiheit
 - [rechtstexte.md](rechtstexte.md): Impressum, Datenschutz, Cookie-Hinweis
-- [extern.md](extern.md): Videos, Widgets, fremde Skripte
-- [seo.md](seo.md): Titel, Vorschaubild, Favicon, noindex
-- [regeln.md](regeln.md): Prüfregeln mit Korrektur
+- [extern.md](extern.md): Videos, Widgets, Skripte
+- [seo.md](seo.md): Titel, Vorschaubild, Favicon
+- [regeln.md](regeln.md): Prüfregeln, Korrektur
 - [befehle.md](befehle.md): Optionen, Exit-Codes
 - [upgrade.md](upgrade.md): neue Hauptversion

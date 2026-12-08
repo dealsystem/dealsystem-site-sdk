@@ -5,9 +5,9 @@ description: Den aktuellen Stand der Website hochladen, dem Kunden die Vorschau 
 
 # Hochladen, Vorschau zeigen, veröffentlichen
 
-**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen.** Beispiel: „Ich
-lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. Die Anrede der Website
-(`npx dealsystem sync`) gilt nur für die Texte der Website.
+**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen
+Zwischenmeldungen.** Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und, wenn er dich
+duzt, nicht „Ich lade Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für die Texte der Website.
 
 Nur bei Bedarf: `node_modules/@dealsystem/site/docs/ablauf.md` (Schritte 6 und 7, Ausgabe mit `--json`).
 

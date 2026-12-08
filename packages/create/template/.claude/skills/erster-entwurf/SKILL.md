@@ -5,9 +5,9 @@ description: Der Anfang mit einem neuen Kunden, von der ersten Nachricht bis zum
 
 # Erster Entwurf: fragen, lokal zeigen, erst dann hochladen
 
-**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen.** Beispiel: „Ich
-lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. Die Anrede der Website
-(`npx dealsystem sync`) gilt nur für die Texte der Website.
+**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen
+Zwischenmeldungen.** Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und, wenn er dich
+duzt, nicht „Ich lade Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für die Texte der Website.
 
 Nur bei Bedarf: `node_modules/@dealsystem/site/docs/ablauf.md`. Alles für den Entwurf steht hier.
 

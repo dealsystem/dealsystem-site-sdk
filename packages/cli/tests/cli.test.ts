@@ -172,7 +172,11 @@ describe('status: Workspace, Nutzer und Seite', () => {
 		expect(r.stdout).toContain('Seite: noch keine gewählt');
 		expect(r.stdout).toContain('npx dealsystem init');
 		expect(server.requests.some((q) => q.path.startsWith('/api/v1/websites'))).toBe(false);
-		expect((await runCli(io, 'status', '--json')).json.data).toMatchObject({ site: null, siteId: null });
+		expect((await runCli(io, 'status', '--json')).json.data).toMatchObject({
+			site: null,
+			siteId: null,
+			bookings: null,
+		});
 	});
 
 	it('älterer Server ohne whoami (404): sagt das und zeigt den Rest', async () => {

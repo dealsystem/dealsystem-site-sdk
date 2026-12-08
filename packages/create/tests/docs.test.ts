@@ -194,13 +194,14 @@ describe('Befunde aus dem Kunden-Testlauf', () => {
 
 	// Kernsätze, wörtlich wie in der Bauanleitung des Core bzw. aus dem Dreh 08.12.2026 (SDK 1.0.2).
 	const MAC_RULE =
-		'Auf dem Mac: Gelingt `xcode-select -p` nicht, ruf weder `git` noch `python3`, `make`, `clang` oder `cc` auf, ' +
-		'auch nicht mit `--version`; jedes davon öffnet den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“. ' +
-		'JSON liest du mit `node -e`.';
+		'Auf dem Mac: Gelingt `xcode-select -p` nicht oder liegt unter dem genannten Pfad kein `usr/bin/git`, ' +
+		'ruf weder `git` noch `python3`, `make`, `clang` oder `cc` auf, auch nicht mit `--version`; ' +
+		'jedes davon öffnet den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“. JSON liest du mit `node -e`.';
 	const SPEAK_RULE =
-		'Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen. ' +
-		"Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. " +
-		'Die Anrede der Website (`npx dealsystem sync`) gilt nur für die Texte der Website.';
+		'Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen ' +
+		"Zwischenmeldungen. Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und, " +
+		'wenn er dich duzt, nicht „Ich lade Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für ' +
+		'die Texte der Website.';
 	const STATUS_RULE =
 		'Aussagen zum Stand im CRM (Terminbuchung, Live-Version, Domain, Rechtliches) nur nach frischem ' +
 		'`npx dealsystem status`; was die Vorschau oder `npm run dev` anzeigt, ist kein Beweis.';
@@ -219,12 +220,10 @@ describe('Befunde aus dem Kunden-Testlauf', () => {
 		expect(block).toContain(`\`git\` nur in einem bestehenden Git-Repository. ${MAC_RULE}`);
 		const aktualisieren = flat(await skill('aktualisieren'));
 		expect(aktualisieren).toMatch(
-			/schon ein Git-Repository[\s\S]*`xcode-select -p` gelingt und unter dem genannten Pfad `usr\/bin\/git` liegt/,
+			/schon ein Git-Repository, zuerst den aktuellen Stand committen\. Auf dem Mac: /,
 		);
 		expect(aktualisieren).toContain(MAC_RULE);
 		const ablauf = flat(await docs('ablauf.md'));
-		expect(ablauf).toMatch(/`xcode-select -p` gelingt und unter dem genannten Pfad `usr\/bin\/git` liegt/);
-		expect(ablauf).toMatch(/rufst du kein `git` auf/);
 		expect(ablauf).toContain(MAC_RULE);
 		// Dreh 08.12.: `python3` ist auf einem frischen Mac derselbe Platzhalter wie `git`. Wer eines davon nennt,
 		// nennt auch die Prüfung; kein Beispiel liest JSON mit python3 oder jq.
@@ -247,7 +246,11 @@ describe('Befunde aus dem Kunden-Testlauf', () => {
 		expect(paragraphs[1]!.replaceAll('**', '')).toBe(SPEAK_RULE);
 		// Nicht zusätzlich weiter unten.
 		expect(block).not.toContain('Sprich in seiner Sprache');
-		expect(block).toContain('auch in Auswahl-Optionen');
+		// Der erste Satz verlangt die Anrede auch in Auswahl-Optionen und kurzen Zwischenmeldungen.
+		expect(SPEAK_RULE.split('. ')[0]).toContain('auch in Auswahl-Optionen und kurzen Zwischenmeldungen');
+		expect(paragraphs[1]!.split('**')[1]).toBe(
+			'Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen Zwischenmeldungen.',
+		);
 		for (const name of FLOW_SKILLS) {
 			const text = flat(await skill(name)).replaceAll('**', '');
 			const body = text.slice(text.indexOf('\n# '));

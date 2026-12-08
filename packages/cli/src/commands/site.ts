@@ -147,7 +147,7 @@ export async function statusCommand(ctx: CommandContext): Promise<CommandResult>
 	if (!local) {
 		return {
 			exitCode: EXIT.ok,
-			data: { ...base, site: null, versions: [], legal: null },
+			data: { ...base, site: null, versions: [], legal: null, bookings: null },
 			text: [
 				...head,
 				`Seite: noch keine gewählt (keine \`siteId\` in ${SITE_CONFIG_FILE}).`,

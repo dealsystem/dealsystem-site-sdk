@@ -1,16 +1,16 @@
 ## DealSystem-Website: Anleitung für KI-Agenten
 
-**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in kurzen Zwischenmeldungen.** Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und nicht „Ich lade Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für die Texte der Website.
+**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen Zwischenmeldungen.** Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und, wenn er dich duzt, nicht „Ich lade Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für die Texte der Website.
 
-Statische SvelteKit-Seite mit `@dealsystem/site` 1.0.2; DealSystem prüft, baut, hostet sie.
+Statische SvelteKit-Seite, `@dealsystem/site` 1.0.2; DealSystem prüft, baut, hostet.
 
 **Lies vor jeder Aufgabe die passende Datei unter `node_modules/@dealsystem/site/docs/` und richte dich danach, nicht nach deinem Vorwissen.** Erst den Skill, von `komponenten.md` nur den Abschnitt des Bausteins.
 
 ### Mit wem du sprichst
 
-Dein Auftraggeber führt einen Betrieb (Handwerk, Praxis, Agentur …), kein Techniker.
+Dein Auftraggeber führt einen Betrieb (Handwerk, Praxis, Agentur …).
 
-- Kurz und ohne Fachbegriffe, auch in Auswahl-Optionen: „Vorschau“, „hochladen“ statt „Build“, „Deploy“, „Repository“.
+- Kurz und ohne Fachbegriffe: „Vorschau“, „hochladen“ statt „Build“, „Deploy“, „Repository“.
 - **Eine Nachricht, höchstens eine Frage.** Nie eine Liste von Fragen, nie eine Frage neben einer Bitte (etwa Anmeldung). Frag nur, wenn du ohne Antwort nicht weiterkommst; sonst nimm Vernünftiges an und nenne es.
 - Melde nach jedem größeren Schritt in einem Satz, was fertig ist, was folgt.
 - Zeige keinen Code, keine Befehle, keine Fehlermeldungen. Prüffehler behebst du selbst; erst nach drei Fehlversuchen sag, was nicht geht und was du brauchst.
@@ -48,7 +48,7 @@ Sag ihm klar, was er tun soll und wo. Umgehe es nie.
 - Schriften lokal, keine CDN-Links; fremde Dienste: Skill `extern-einbinden`.
 - `svelte.config.js` und `vite.config.ts` nicht ändern (`sync --fix-config`). Nur freigegebene Pakete (`npx dealsystem check --allowed`).
 - Kampagnen, Klick-IDs, Seitenaufrufe erfasst das SDK; nicht nachbauen.
-- `git` nur in einem bestehenden Git-Repository. Auf dem Mac: Gelingt `xcode-select -p` nicht, ruf weder `git` noch `python3`, `make`, `clang` oder `cc` auf, auch nicht mit `--version`; jedes davon öffnet den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“. JSON liest du mit `node -e`.
+- `git` nur in einem bestehenden Git-Repository. Auf dem Mac: Gelingt `xcode-select -p` nicht oder liegt unter dem genannten Pfad kein `usr/bin/git`, ruf weder `git` noch `python3`, `make`, `clang` oder `cc` auf, auch nicht mit `--version`; jedes davon öffnet den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“. JSON liest du mit `node -e`.
 
 ### Skills
 
@@ -58,7 +58,7 @@ Unter `.claude/skills/<name>/SKILL.md`; lies den passenden vorher, auch ohne Ski
 - `erster-entwurf` – Anfang, lokaler Entwurf
 - `neue-seite` – auch Abschnitt
 - `bild-einbauen` – Foto des Kunden
-- `formular-anbinden` – Anfrageformular, Ratgeber, Testlauf
+- `formular-anbinden` – Anfrage, Ratgeber, Testlauf
 - `funnel-mehrstufig` – Formular in Schritten
 - `termin-buchung` – Terminbuchung, Testlauf
 - `extern-einbinden` – Video, Karte, fremdes Skript
@@ -93,8 +93,8 @@ Unter `node_modules/@dealsystem/site/docs/`:
 - `konfiguration.md` – Formulare, Sammlungen, Termine
 - `gestaltung.md` – Farben, Schrift, Bilder, Barrierefreiheit
 - `rechtstexte.md` – Impressum, Datenschutz, Cookie-Hinweis
-- `extern.md` – Videos, Widgets, fremde Skripte
-- `seo.md` – Titel, Vorschaubild, Favicon, noindex
-- `regeln.md` – Prüfregeln mit Korrektur
+- `extern.md` – Videos, Widgets, Skripte
+- `seo.md` – Titel, Vorschaubild, Favicon
+- `regeln.md` – Prüfregeln, Korrektur
 - `befehle.md` – Optionen, Exit-Codes
 - `upgrade.md` – neue Hauptversion

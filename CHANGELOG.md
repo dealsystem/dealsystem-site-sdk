@@ -10,7 +10,7 @@ Patch ohne Vertragsänderung. Befunde aus dem Video-Dreh (frischer Mac, Claude C
 
 - **`status` nennt die Terminbuchungen** aus dem CRM: je Schlüssel die zugeordnete Buchungsseite und „buchbar“,
   sonst den Grund (keine Buchungsseite zugeordnet, im CRM ausgeschaltet, Buchungsseite ausgeschaltet, App „Termine“
-  aus). `--json` additiv: `data.bookings` (`null` = Stand unbekannt). Liefert der Server den Stand nicht (älterer
+  aus). `--json` additiv: `data.bookings` (`null` = Stand unbekannt oder keine Seite gewählt). Liefert der Server den Stand nicht (älterer
   Core, 401/403/404, Netzfehler), steht „Terminbuchungen: unbekannt“; `status` bricht deshalb nie ab. Quelle:
   `GET /api/v1/websites/{id}/bookings`.
 
@@ -19,14 +19,14 @@ Patch ohne Vertragsänderung. Befunde aus dem Video-Dreh (frischer Mac, Claude C
 - **Sprache und Anrede des Menschen als erste Regel** ganz oben im AGENTS.md-Block und in den Skills des Ablaufs
   (`website-planen`, `erster-entwurf`, `veroeffentlichen`, `aktualisieren`, `domain-verbinden`,
   `termin-buchung`, `formular-anbinden`), mit Beispiel; die frühere Formulierung weiter unten ist ersetzt.
-- **Kein Apple-Dialog durch andere Platzhalter:** Auf dem Mac ohne `xcode-select -p` weder `git` noch `python3`,
-  `make`, `clang` oder `cc`, auch nicht mit `--version`; JSON mit `node -e`.
+- **Kein Apple-Dialog durch andere Platzhalter:** Auf dem Mac ohne `xcode-select -p` oder ohne `usr/bin/git` darunter
+  weder `git` noch `python3`, `make`, `clang` oder `cc`, auch nicht mit `--version`; JSON mit `node -e`. Eine Regel
+  überall (AGENTS.md, Skill `aktualisieren`, `ablauf.md`).
 - **Vorschau nach dem Hochladen:** höchstens die Startseite laden (lädt, Menü sichtbar), kein Durchklicken; ersetzt
   „nur kurz prüfen“.
 - **Aussagen zum Stand im CRM** (Terminbuchung, Live-Version, Domain, Rechtliches) nur nach frischem
   `npx dealsystem status`; Vorschau und `npm run dev` beweisen nichts. `termine.md` und Skill `termin-buchung`
   erklären, wann `<Booker>` „zurzeit nicht verfügbar“ zeigt.
-- AGENTS.md bleibt gleich groß (7463 Bytes): Einzelheiten gekürzt.
 
 ## 1.0.1
 
