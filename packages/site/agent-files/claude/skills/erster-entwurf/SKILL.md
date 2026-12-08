@@ -5,6 +5,10 @@ description: Der Anfang mit einem neuen Kunden, von der ersten Nachricht bis zum
 
 # Erster Entwurf: fragen, lokal zeigen, erst dann hochladen
 
+**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen
+Zwischenmeldungen.** Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und, wenn er dich
+duzt, nicht „Ich lade Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für die Texte der Website.
+
 Nur bei Bedarf: `node_modules/@dealsystem/site/docs/ablauf.md`. Alles für den Entwurf steht hier.
 
 ## 0. Zuerst das Ziel
@@ -25,7 +29,7 @@ Ein Ja heißt (b), „besprechen“ heißt (a).
 
 Bau, lade und frag nichts anderes, bevor er geantwortet hat; keine Bitte um die Anmeldung in derselben
 Nachricht. Fragen und Auswahl-Optionen (auch Frage-Karten deines Werkzeugs) stehen in **seiner** Anrede und
-Sprache, Zwischenmeldungen ebenso. Duzt er dich, heißt es „deine Fotos“, nicht „Ihre Fotos“.
+Sprache: Duzt er dich, heißt es „deine Fotos“, nicht „Ihre Fotos“.
 
 ## 2a. Kurz besprechen
 

@@ -30,7 +30,7 @@ Quelltext: [github.com/dealsystem/dealsystem-site-sdk](https://github.com/dealsy
 | `rollback [--version <id\|nummer>] [--confirm]`                     | auf eine frühere Version zurück                                                                                       |
 | `image add <datei> [--name …] [--key …] [--alt …]`                  | Foto ins Projekt: verkleinern, EXIF/GPS entfernen, Baustein ausgeben                                                  |
 | `image push <datei> --slot … --alt …`                               | Foto als eigenes Bild eines Bild-Platzes in DealSystem setzen (geht ohne Freigabe live), danach Inhalte für dev holen |
-| `status`                                                            | Seite, Live-Version, Rechtstexte, letzte Versionen, Domains                                                           |
+| `status`                                                            | Seite, Live-Version, Rechtstexte, Terminbuchungen, letzte Versionen, Domains                                          |
 | `upgrade [--tag <tag>]`                                             | SDK und CLI auf die neueste Version (auch neue Hauptversion), dann `sync --fix-config` und `check` mit der neuen CLI  |
 
 Allgemein: `--json`, `--dir <ordner>`, `--site <id>`, `--api-url <url>` (oder `DEALSYSTEM_API_URL`),
@@ -61,7 +61,10 @@ zuletzt hochgeladene ist normal. Jede Vorschau baut DealSystem mit den aktuellen
 Anrede (`salutation`: `sie`, `du` oder `null`) und Firmendaten aus dem Schnappschuss (`name`, `primaryHost`, `locale`,
 `company`, `email`, `phone`, `address`; leer = `null`; ohne Schnappschuss `site: null`) und schreibt „Anrede der
 Website: Sie.“ bzw. „… du.“. Dateien direkt im Projektordner, die nicht hochgeladen werden, nennt `deploy` als Hinweis
-(`data.notUploadedRootFiles`). Welche Dateien hochgehen, sagt `@dealsystem/site/project.json` im installierten SDK.
+(`data.notUploadedRootFiles`). `status` nennt je Terminbuchung die zugeordnete Buchungsseite und „buchbar“, sonst den
+Grund (Zeile „Terminbuchungen“), in `data.bookings` als Liste `{ key, label, eventType: { id, name, slug, isActive } | null,
+accepting, unavailableReason }` (`inactive`, `no_event_type`, `event_type_inactive`, `termine_app_disabled` oder ein neuer
+Wert); `null` und „Terminbuchungen: unbekannt“, wenn DealSystem den Stand nicht liefert (älterer Server, fehlende Rechte). Welche Dateien hochgehen, sagt `@dealsystem/site/project.json` im installierten SDK.
 
 Exit-Codes: `0` ok · `1` Prüfung oder Build fehlgeschlagen · `2` falscher Aufruf oder Bestätigung nötig ·
 `3` nicht angemeldet · `4` API nicht erreichbar.

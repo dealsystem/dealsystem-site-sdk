@@ -189,30 +189,75 @@ describe('Wegweiser', () => {
 describe('Befunde aus dem Kunden-Testlauf', () => {
 	const skill = (name: string) =>
 		readFile(join(ROOT, `packages/create/template/.claude/skills/${name}/SKILL.md`), 'utf8');
+	/** Umbrüche innerhalb eines Absatzes (auch eingerückte Folgezeilen) als Leerzeichen; Absätze bleiben. */
+	const flat = (text: string) => text.replace(/([^\n])\n[ \t]*(?=[^\s])/g, '$1 ');
 
-	it('git nur in einem bestehenden Repository und auf dem Mac nur mit Befehlszeilen-Werkzeugen', async () => {
-		expect(block).toMatch(
-			/`git` nur in einem bestehenden Git-Repository, auf dem Mac nur, wenn `xcode-select -p` gelingt und dort `usr\/bin\/git` liegt/,
+	// Kernsätze, wörtlich wie in der Bauanleitung des Core bzw. aus dem Dreh 08.12.2026 (SDK 1.0.2).
+	const MAC_RULE =
+		'Auf dem Mac: Gelingt `xcode-select -p` nicht oder liegt unter dem genannten Pfad kein `usr/bin/git`, ' +
+		'ruf weder `git` noch `python3`, `make`, `clang` oder `cc` auf, auch nicht mit `--version`; ' +
+		'jedes davon öffnet den Apple-Dialog „Befehlszeilen-Entwicklerwerkzeuge“. JSON liest du mit `node -e`.';
+	const SPEAK_RULE =
+		'Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen ' +
+		"Zwischenmeldungen. Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und, " +
+		'wenn er dich duzt, nicht „Ich lade Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für ' +
+		'die Texte der Website.';
+	const STATUS_RULE =
+		'Aussagen zum Stand im CRM (Terminbuchung, Live-Version, Domain, Rechtliches) nur nach frischem ' +
+		'`npx dealsystem status`; was die Vorschau oder `npm run dev` anzeigt, ist kein Beweis.';
+	/** Skills, die den Ablauf steuern und Nachrichten an den Menschen erzeugen. */
+	const FLOW_SKILLS = [
+		'website-planen',
+		'erster-entwurf',
+		'veroeffentlichen',
+		'aktualisieren',
+		'domain-verbinden',
+		'termin-buchung',
+		'formular-anbinden',
+	];
+
+	it('git nur in einem bestehenden Repository; auf dem Mac ohne Befehlszeilen-Werkzeuge kein git, python3, make, clang, cc', async () => {
+		expect(block).toContain(`\`git\` nur in einem bestehenden Git-Repository. ${MAC_RULE}`);
+		const aktualisieren = flat(await skill('aktualisieren'));
+		expect(aktualisieren).toMatch(
+			/schon ein Git-Repository, zuerst den aktuellen Stand committen\. Auf dem Mac: /,
 		);
-		expect(await skill('aktualisieren')).toMatch(
-			/schon ein Git-Repository[\s\S]*`xcode-select -p` gelingt und unter dem genannten Pfad `usr\/bin\/git` liegt/,
-		);
-		expect(await docs('ablauf.md')).toMatch(
-			/`xcode-select -p` gelingt und unter dem genannten Pfad `usr\/bin\/git` liegt/,
-		);
-		expect(await docs('ablauf.md')).toMatch(/rufst du kein `git` auf/);
-		for (const name of await readdir(join(ROOT, 'packages/create/template/.claude/skills'))) {
-			const text = await skill(name);
-			if (/\bgit\b|Git-Repository/.test(text)) expect(text, name).toContain('xcode-select -p');
+		expect(aktualisieren).toContain(MAC_RULE);
+		const ablauf = flat(await docs('ablauf.md'));
+		expect(ablauf).toContain(MAC_RULE);
+		// Dreh 08.12.: `python3` ist auf einem frischen Mac derselbe Platzhalter wie `git`. Wer eines davon nennt,
+		// nennt auch die Prüfung; kein Beispiel liest JSON mit python3 oder jq.
+		const texts: [string, string][] = [['AGENTS-Block', block]];
+		for (const name of await readdir(join(ROOT, 'packages/create/template/.claude/skills')))
+			texts.push([name, await skill(name)]);
+		for (const name of await readdir(join(ROOT, 'packages/site/docs')))
+			if (name.endsWith('.md')) texts.push([name, await docs(name)]);
+		for (const [name, text] of texts) {
+			if (/\bgit\b|Git-Repository|\bpython3?\b|`(make|clang|cc|xcrun)`/.test(text))
+				expect(text, name).toContain('xcode-select -p');
+			expect(text, name).not.toMatch(/\bpython3? -c\b|\|\s*(jq|python3?)\b/);
 		}
 	});
 
-	it('Sprache und Anrede des Menschen auch in Auswahl-Optionen und Zwischenmeldungen; Website in ihrer Anrede', async () => {
-		expect(block).toContain(
-			'Sprich in seiner Sprache und Anrede, auch in Auswahl-Optionen und Zwischenmeldungen',
+	it('Sprache und Anrede des Menschen: erste Regel im Block und ganz oben in den Skills des Ablaufs', async () => {
+		// Ganz oben im Block, gleich nach der Überschrift; der Agent befolgt, was oben steht.
+		const paragraphs = block.split('\n\n');
+		expect(paragraphs[0]).toBe('## DealSystem-Website: Anleitung für KI-Agenten');
+		expect(paragraphs[1]!.replaceAll('**', '')).toBe(SPEAK_RULE);
+		// Nicht zusätzlich weiter unten.
+		expect(block).not.toContain('Sprich in seiner Sprache');
+		// Der erste Satz verlangt die Anrede auch in Auswahl-Optionen und kurzen Zwischenmeldungen.
+		expect(SPEAK_RULE.split('. ')[0]).toContain('auch in Auswahl-Optionen und kurzen Zwischenmeldungen');
+		expect(paragraphs[1]!.split('**')[1]).toBe(
+			'Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen Zwischenmeldungen.',
 		);
-		// `sync` nennt die Anrede als Textzeile, Rückfall ist der Schnappschuss.
-		expect(block).toContain('Website-Texte in der Anrede aus der Zeile „Anrede der Website: …“ von `sync`');
+		for (const name of FLOW_SKILLS) {
+			const text = flat(await skill(name)).replaceAll('**', '');
+			const body = text.slice(text.indexOf('\n# '));
+			// Erster Absatz nach der Überschrift des Skills.
+			expect(body.split('\n\n')[1], name).toBe(SPEAK_RULE);
+		}
+		expect(flat(await docs('ablauf.md'))).toContain(SPEAK_RULE);
 		for (const text of [await docs('ablauf.md'), await skill('erster-entwurf')]) {
 			expect(text).toMatch(/„Anrede\s+der Website: /);
 			expect(text).toContain('`site.salutation` bzw. `legal.*` in `.dealsystem/content.json`');
@@ -222,17 +267,41 @@ describe('Befunde aus dem Kunden-Testlauf', () => {
 		);
 	});
 
-	it('vor Rückfragen den Stand lesen; CRM-Änderungen des Inhabers sind normal; Vorschau nur kurz prüfen', async () => {
-		expect(block).toMatch(/vor Rückfragen `status` lesen; was er im CRM schon tat, ist normal/);
-		expect(block).toMatch(/Vorschau nur kurz prüfen/);
+	it('vor Rückfragen und Aussagen zum CRM frisch `status` lesen; CRM-Änderungen des Inhabers sind normal', async () => {
+		expect(block).toContain(
+			'vor Rückfragen und Aussagen zum CRM frisch `status` lesen, nicht die Vorschau; was er im CRM schon tat, ist normal',
+		);
 		const text = await skill('veroeffentlichen');
 		expect(text).toMatch(/Vor jeder Rückfrage den Stand lesen/);
 		expect(text).toMatch(/ist das normal/);
 		expect(text).toMatch(/Nicht nachforschen, nicht fragen, wer das war/);
-		expect(text).toMatch(/Vorschau nur kurz prüfen/);
 		expect(text.indexOf('Vor jeder Rückfrage den Stand lesen')).toBeLessThan(
 			text.indexOf('Soll ich die Seite so'),
 		);
+		// Dreh 08.12.: „Terminbuchung zurzeit nicht verfügbar“ behauptet, obwohl sie längst buchbar war.
+		for (const [name, page] of [
+			['veroeffentlichen', text],
+			['termin-buchung', await skill('termin-buchung')],
+			['ablauf.md', await docs('ablauf.md')],
+		]) {
+			expect(flat(page!).replaceAll('**', ''), name).toContain(STATUS_RULE);
+		}
+		expect(flat(await skill('termin-buchung'))).toContain('„Die Terminbuchung ist zurzeit nicht verfügbar“');
+		expect(flat(await docs('termine.md'))).toContain('die Vorschau ist dafür kein Sonderfall');
+	});
+
+	it('Vorschau: höchstens die Startseite laden, kein Durchklicken', async () => {
+		expect(block).toContain('von der Vorschau nur die Startseite laden (Menü sichtbar, fertig)');
+		expect(flat(await skill('veroeffentlichen'))).toContain(
+			'**Von der Vorschau lädst du höchstens eine Seite: die Startseite.** Prüf, dass sie lädt und das Menü sichtbar ist, fertig. Kein Durchklicken, keine weiteren Seiten',
+		);
+		expect(flat(await docs('ablauf.md'))).toContain(
+			'Von der Vorschau lädst du höchstens eine Seite, die Startseite: Sie lädt, das Menü ist sichtbar, fertig. Kein Durchklicken',
+		);
+		// Die alte, zu weiche Regel aus 1.0.1 ist ersetzt.
+		for (const text of [block, await skill('veroeffentlichen'), await docs('ablauf.md')]) {
+			expect(text).not.toMatch(/Vorschau nur kurz prüfen|Prüf sie nur kurz|eine Stichprobe/);
+		}
 	});
 
 	it('lange Wörter umbrechen, Anschrift mehrzeilig', async () => {

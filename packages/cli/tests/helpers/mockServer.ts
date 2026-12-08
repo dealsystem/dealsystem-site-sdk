@@ -111,6 +111,10 @@ export interface MockState {
 	forcedApiError: { status: number; body: unknown } | null;
 	/** `publicUrl` in `GET /websites/{id}` (Core ab SDK 1.0); `undefined` = Feld fehlt (älterer Core). */
 	publicUrl: string | null | undefined;
+	/** `bookings` in `GET /websites/{id}/bookings` (Einträge wie im Core); `null` = Endpunkt fehlt (älterer Core). */
+	bookings: Record<string, unknown>[] | null;
+	/** Statt der Liste mit diesem Status antworten (z. B. 403, 500). */
+	bookingsStatus: number | null;
 }
 
 export interface MockSource {
@@ -222,6 +226,8 @@ export async function startMockServer(): Promise<MockServer> {
 		noticesHeader: null,
 		forcedApiError: null,
 		publicUrl: undefined,
+		bookings: [],
+		bookingsStatus: null,
 	};
 	let deviceIssued = false;
 
@@ -399,6 +405,19 @@ export async function startMockServer(): Promise<MockServer> {
 				});
 			}
 			if (rest[0] === 'content' && req.method === 'GET') return reply(200, { data: state.content });
+			if (rest[0] === 'bookings' && rest.length === 1 && req.method === 'GET') {
+				if (state.bookingsStatus) return error(state.bookingsStatus, 'forbidden', 'Fehler');
+				if (!state.bookings) return unknownPath();
+				return reply(200, {
+					data: {
+						siteId: site.id,
+						live: site.liveVersionId !== null,
+						termineAppEnabled: true,
+						bookings: state.bookings,
+						eventTypes: [],
+					},
+				});
+			}
 			const slotView = (x: MockState['slots'][number]) => ({ ...x, overridden: x.value !== null });
 			if (rest[0] === 'slots' && rest.length === 1 && req.method === 'GET') {
 				return reply(200, { data: { slots: state.slots.map(slotView), live: site.liveVersionId !== null } });

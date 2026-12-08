@@ -5,6 +5,10 @@ description: Eine Terminbuchung auf der Website einbauen (Erstgespräch, Besicht
 
 # Terminbuchung einbauen
 
+**Sprich mit dem Menschen in seiner Sprache und seiner Anrede, auch in Auswahl-Optionen und kurzen
+Zwischenmeldungen.** Beispiel: „Ich lade jetzt die Vorschau hoch.“ – nicht „I'm uploading now.“ und, wenn er dich
+duzt, nicht „Ich lade Ihnen …“. Die Anrede der Website (`npx dealsystem sync`) gilt nur für die Texte der Website.
+
 Nachschlagen: `node_modules/@dealsystem/site/docs/termine.md` und `komponenten.md` (Abschnitt Booker).
 
 ## 1. Die Terminart gibt es im CRM, du erfindest keine
@@ -82,3 +86,16 @@ Nach jeder Buchung bekommt der Gast eine Bestätigung. Betreff und Text stimmst 
 4. Ohne Anmeldung zeigt `npm run dev` nur Probe-Zeiten (werktags 9 bis 16 Uhr), und nichts geht ans CRM.
 5. Erst auf der veröffentlichten Seite entsteht der Termin im Kalender, mit Kontakt im CRM und
    Bestätigungsmail. Sag ihm in einem Satz, dass gebuchte Termine im CRM unter Kalender erscheinen.
+
+## 5. Ist die Terminbuchung buchbar?
+
+**Aussagen zum Stand im CRM (Terminbuchung, Live-Version, Domain, Rechtliches) nur nach frischem
+`npx dealsystem status`**; was die Vorschau oder `npm run dev` anzeigt, ist kein Beweis. Unter „Terminbuchungen“
+steht je Schlüssel die zugeordnete Buchungsseite und „buchbar“, sonst der Grund (keine Buchungsseite zugeordnet,
+im CRM ausgeschaltet, Buchungsseite ausgeschaltet, App „Termine“ nicht aktiv). „keine“ heißt: DealSystem kennt die
+Buchung erst nach dem Hochladen; „unbekannt“: Der Stand ließ sich nicht abfragen, dann sag nichts dazu.
+
+`<Booker>` zeigt „Die Terminbuchung ist zurzeit nicht verfügbar“, solange DealSystem unter diesem Schlüssel keine
+Buchung annimmt, in der Vorschau wie live. Ordnet er die Buchungsseite im CRM unter Eigene Website → Formulare,
+Abschnitt Terminbuchungen zu, gilt das sofort, ohne neues Hochladen; eine vorher geöffnete Seite zeigt den alten
+Stand, bis sie neu geladen ist.
