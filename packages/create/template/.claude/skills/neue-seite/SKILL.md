@@ -5,7 +5,8 @@ description: Eine neue Unterseite anlegen (z. B. „Über uns“, „Leistungen�
 
 # Neue Seite anlegen
 
-Nachschlagen: `node_modules/@dealsystem/site/docs/komponenten.md`, `gestaltung.md`.
+Nachschlagen: `node_modules/@dealsystem/site/docs/komponenten.md` (nur den Abschnitt des Bausteins),
+`gestaltung.md`.
 
 1. Frag höchstens einmal nach, wenn unklar ist, was auf die Seite soll. Sonst nimm einen sinnvollen Aufbau
    und nenne ihn in einem Satz.
@@ -39,7 +40,10 @@ label="…" group="…" />`, alles außer `default` als feste Zeichenkette (`ges
    Hochladen in der Vorschau.
 
 Adresse, Telefon und E-Mail des Unternehmens kommen aus dem CRM: `{data.site.address}`,
-`{data.site.phone}`, `{data.site.email}`. Schreib sie nie fest in den Code. Eine Karte gibt es mit
+`{data.site.phone}`, `{data.site.email}`. Schreib sie nie fest in den Code. Die Adresse ist mehrzeilig: Ihr
+Element bekommt `white-space: pre-line`, sonst steht „Musterweg 12 53721 Siegburg“ in einer Zeile.
+Karten, Knöpfe und Auswahl-Optionen mit langen Wörtern („Renovierungsbedürftig“) bekommen `hyphens: auto` und
+`overflow-wrap: break-word`, damit nichts überläuft. Eine Karte gibt es mit
 `<MapEmbed>` (siehe `gestaltung.md`); Videos, Google Maps und andere fremde Dienste: Skill `extern-einbinden`.
 
 Soll eine Seite weg, lösch ihren Ordner unter `src/routes/`, nicht nur den Eintrag im Menü. Sonst bleibt sie

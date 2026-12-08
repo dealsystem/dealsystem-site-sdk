@@ -4,8 +4,10 @@
 		{
 			"target": ".claude/skills/aktualisieren/SKILL.md",
 			"source": "claude/skills/aktualisieren/SKILL.md",
-			"sha256": "8bd504fed74ebcc0034e65d363c0e487181200240ac13545747a56ef91ced2be",
-			"previous": []
+			"sha256": "9cfaf4323723c40d9a429dfb24f770c11817a4f4589ccabb8e70a3db84c662b3",
+			"previous": [
+				"8bd504fed74ebcc0034e65d363c0e487181200240ac13545747a56ef91ced2be"
+			]
 		},
 		{
 			"target": ".claude/skills/angebote-einbauen/SKILL.md",
@@ -32,17 +34,19 @@
 		{
 			"target": ".claude/skills/domain-verbinden/SKILL.md",
 			"source": "claude/skills/domain-verbinden/SKILL.md",
-			"sha256": "e58e7771938962f7afa1b5dd3e7ac90a10b06bc275c8fa62b401fa8102f673c4",
+			"sha256": "46fc544c41b8f2901a064cad4f803b030352dd273a3600aea7f15360b06ad401",
 			"previous": [
-				"c850bf5e32c7d0b7811b61153c4f6b07b1489c63b2b1b0fb7afbf8e21890d4ba"
+				"c850bf5e32c7d0b7811b61153c4f6b07b1489c63b2b1b0fb7afbf8e21890d4ba",
+				"e58e7771938962f7afa1b5dd3e7ac90a10b06bc275c8fa62b401fa8102f673c4"
 			]
 		},
 		{
 			"target": ".claude/skills/erster-entwurf/SKILL.md",
 			"source": "claude/skills/erster-entwurf/SKILL.md",
-			"sha256": "c430c3ed5137dd1475a089a95c00a01a04c274e7e566defe5be1d2bcecdbd6e5",
+			"sha256": "4ec5eb8979dfee5c19458d7c5f2db32b20028556431b338620d6e79d965bc1de",
 			"previous": [
-				"8e6b2b2a0454746d7932fc5be531024bfbe94ff29f13b9f34573c488ca7d170b"
+				"8e6b2b2a0454746d7932fc5be531024bfbe94ff29f13b9f34573c488ca7d170b",
+				"c430c3ed5137dd1475a089a95c00a01a04c274e7e566defe5be1d2bcecdbd6e5"
 			]
 		},
 		{
@@ -57,11 +61,12 @@
 		{
 			"target": ".claude/skills/formular-anbinden/SKILL.md",
 			"source": "claude/skills/formular-anbinden/SKILL.md",
-			"sha256": "657c8e6124bc3bbddf30a1d28c8c05adbbf8f7b688b7eadc05d4fce7a66a5386",
+			"sha256": "48700667a28bdcb33600f44c7a647d22da6243118371aba1697c1e95643edcc2",
 			"previous": [
 				"0b2919d101bedbee0512d2aaa6746287a78ecb54258f4d057212f9feef932b20",
 				"17f24d0c8a6955301ce25e8b8b0515bccddc3dba7b146f781910d655c65863a4",
 				"3c112d6c8b20e796be60efaf58ea68c3b7da4d6a79f1d690bbe40fe9d166a48e",
+				"657c8e6124bc3bbddf30a1d28c8c05adbbf8f7b688b7eadc05d4fce7a66a5386",
 				"7c66c5dc53e1351a80df3aa28367b0d1c19e7deaf7dc57dbac1e756a4bc21438",
 				"8b1a1848424840b75b7ae71645d9bd036286cff873d164f5162e72deef25873f",
 				"9464198f70af6e0ddbd2b3b15849f95c8a785595f319c62aeaa030375484df5a",
@@ -74,18 +79,20 @@
 		{
 			"target": ".claude/skills/funnel-mehrstufig/BewertungFunnel.svelte",
 			"source": "claude/skills/funnel-mehrstufig/BewertungFunnel.svelte",
-			"sha256": "aa73180b08155eff0f3d9ae5f69ed10c798e573e87d7edc8b4aa21ed42f59d17",
+			"sha256": "ab093f78ef51f7fdec40b024ebe37982dca6abdcbcf97c64975909b544e7943c",
 			"previous": [
 				"705d0db99358c849f48efb9052f1b71b3b0818a164892e32c01e508692a3d428",
 				"78416fb75e8b06a9472e1c8b0b3449ca34c6683131c7ae8f7b7b95ab4b557f17",
-				"a7dbca567bcff0ec494be8c6f8697a942e798d07562efa1e947c6c4161dcad84"
+				"a7dbca567bcff0ec494be8c6f8697a942e798d07562efa1e947c6c4161dcad84",
+				"aa73180b08155eff0f3d9ae5f69ed10c798e573e87d7edc8b4aa21ed42f59d17"
 			]
 		},
 		{
 			"target": ".claude/skills/funnel-mehrstufig/SKILL.md",
 			"source": "claude/skills/funnel-mehrstufig/SKILL.md",
-			"sha256": "12e9cb92a5c82c88f72aa00c0d24c1bdb2f1feca134da531d52af0bc0842060e",
+			"sha256": "be7a3e7a105aee7ceb7d018a8bab50d5d44fbb019e3908ae4cbacea5d1fda552",
 			"previous": [
+				"12e9cb92a5c82c88f72aa00c0d24c1bdb2f1feca134da531d52af0bc0842060e",
 				"24cbca672c1f150ae3841ca511754c8669f8c0c0ccfbadbce9bf8bb4f61dd3aa",
 				"2ac62432dcf74a1ce9740020183ea9509258a665d4e92c46d83a60b66f3cc6d3",
 				"389ca5baa64d93444a532d82c915b672e485944d528a815caced0bbd491341ae",
@@ -97,8 +104,9 @@
 		{
 			"target": ".claude/skills/neue-seite/SKILL.md",
 			"source": "claude/skills/neue-seite/SKILL.md",
-			"sha256": "05e1b9ecc28eb9ed8049c2dd4571778ffabd9dbe69b7e2626c74fbee21f84f96",
+			"sha256": "1511ef1a1209f9e445872bca705eed8b480c575e8087fdb7e3d0690a74c45416",
 			"previous": [
+				"05e1b9ecc28eb9ed8049c2dd4571778ffabd9dbe69b7e2626c74fbee21f84f96",
 				"305c950bfbf57b14006ec75cdf7f1f45baa3559bff038c7f04356b54a9851848",
 				"31391653877cd0a4c66aea93ac8680915d481ba3bbc512757181abb040c73811",
 				"3f1ab818132e295d9ef7f0690a7c3911290813953c6ae9a7b58523645deb6da4",
@@ -119,9 +127,10 @@
 		{
 			"target": ".claude/skills/termin-buchung/SKILL.md",
 			"source": "claude/skills/termin-buchung/SKILL.md",
-			"sha256": "846ba7ae48344aac54d845852d37e70883dace540d0946eb60028cf65428928a",
+			"sha256": "3efddc828d8f9354809cab621e37db18b469787c6b2646e934e9b8348f12c652",
 			"previous": [
 				"83c12011723b103a5563b8cb8a87cdb88970db6e2f8cd9822ceed4540378554e",
+				"846ba7ae48344aac54d845852d37e70883dace540d0946eb60028cf65428928a",
 				"89a098a6ebc75c31dd47d6d7afab93cdadc1e9a74e413c1d196a3608069ca17f",
 				"cfa14b4c8a87ab3a8061b00d440f409d8ccca06146ffd7bdc6af121fcbc2f67e",
 				"d0d22e8cf29f7e5f629df920dd190de7df27284475aaa57014dbd37e86ba4c2f",
@@ -132,10 +141,11 @@
 		{
 			"target": ".claude/skills/veroeffentlichen/SKILL.md",
 			"source": "claude/skills/veroeffentlichen/SKILL.md",
-			"sha256": "8b05831877d40af7ce602663cb7bb4a8733a5da139101a429dad002a3811ae81",
+			"sha256": "e39efa22e5b53c31277192ad5840c90e29b549b0ddf4132a7bffc5ac837a9f2f",
 			"previous": [
 				"04ec46db1cc600eb598974085de6557cf4ec55a124481bcf35ae061446fe0168",
 				"899d2cef2e5ea6b542d5687d5591c29a02a772226c4bf3b9dad6b3f5b6a9e694",
+				"8b05831877d40af7ce602663cb7bb4a8733a5da139101a429dad002a3811ae81",
 				"bf0cafe73c95bf5851fff8f510a89b1968740c6d34108385eabfb82d157fe417",
 				"d200bd412b8809c6b6314f5533a5a38fe5775b811d1c9b78a93342a39fe5cc6a",
 				"d90bef01daea9e39e7c1c389af99b03a467aaebeb775786f1b36b1cb42bac5e0",
@@ -145,8 +155,10 @@
 		{
 			"target": ".claude/skills/website-planen/SKILL.md",
 			"source": "claude/skills/website-planen/SKILL.md",
-			"sha256": "90ad34ad84948ea1b1771cc1c25117273766d6f0d46c4218b0558859f916b1f8",
-			"previous": []
+			"sha256": "70cc3e49a76152f55251ae7facd9ad8649e72d1ffc6ddafd7429b54199d7aafa",
+			"previous": [
+				"90ad34ad84948ea1b1771cc1c25117273766d6f0d46c4218b0558859f916b1f8"
+			]
 		},
 		{
 			"target": ".cursor/rules/dealsystem.mdc",

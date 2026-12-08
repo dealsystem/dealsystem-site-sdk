@@ -1,7 +1,14 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { initGit, packageNameFrom, scaffold, ScaffoldError } from '../bin/scaffold.js';
+import { delimiter, join } from 'node:path';
+import {
+	gitReady,
+	initGit,
+	MAC_WITHOUT_GIT,
+	packageNameFrom,
+	scaffold,
+	ScaffoldError,
+} from '../bin/scaffold.js';
 import { createStarter, type StarterProject } from './helpers.js';
 
 let project: StarterProject;
@@ -80,6 +87,9 @@ function fakeGit(answers: Record<string, { status?: number | null; stdout?: stri
 	return { run, calls };
 }
 
+/** Vorab-Prüfung „git darf laufen“ für Tests, die nur den Ablauf mit git prüfen (unabhängig vom Testrechner). */
+const ready = () => true;
+
 describe('Git im neuen Projekt', () => {
 	const configured = {
 		'rev-parse': { status: 128 },
@@ -89,7 +99,7 @@ describe('Git im neuen Projekt', () => {
 
 	it('legt ein Repository mit erstem Commit an, ohne die Git-Konfiguration zu ändern', () => {
 		const git = fakeGit(configured);
-		expect(initGit('/x', git.run)).toEqual({ initialized: true, committed: true, reason: null });
+		expect(initGit('/x', git.run, ready)).toEqual({ initialized: true, committed: true, reason: null });
 		expect(git.calls).toEqual([
 			'--version',
 			'rev-parse --is-inside-work-tree',
@@ -104,13 +114,13 @@ describe('Git im neuen Projekt', () => {
 
 	it('ohne Git: kein Repository, Anlegen gelingt trotzdem', async () => {
 		const git = fakeGit({ '--version': { status: null, error: new Error('spawn git ENOENT') } });
-		expect(initGit('/x', git.run)).toMatchObject({ initialized: false, committed: false });
+		expect(initGit('/x', git.run, ready)).toMatchObject({ initialized: false, committed: false });
 		expect(git.calls).toEqual(['--version']);
 
 		const parent = await mkdtemp(join(tmpdir(), 'ds-create-'));
 		try {
-			const result = await scaffold(join(parent, 'ohne-git'), { git: git.run });
-			expect(result.git.reason).toMatch(/Git ist nicht installiert/);
+			const result = await scaffold(join(parent, 'ohne-git'), { git: git.run, gitReady: ready });
+			expect(result.git.reason).toMatch(/Git ist nicht installiert; für die Website nicht nötig/);
 			expect(await readdir(result.dir)).toContain('package.json');
 		} finally {
 			await rm(parent, { recursive: true, force: true });
@@ -119,16 +129,164 @@ describe('Git im neuen Projekt', () => {
 
 	it('ohne Name oder E-Mail: Repository ja, Commit nein, mit Anleitung', () => {
 		const git = fakeGit({ ...configured, 'config user.email': { status: 1, stdout: '' } });
-		const result = initGit('/x', git.run);
+		const result = initGit('/x', git.run, ready);
 		expect(result).toMatchObject({ initialized: true, committed: false });
 		expect(result.reason).toMatch(/git config --global user\.email/);
 		expect(git.calls).not.toContain('add -A');
 	});
 
+	it('Mac ohne Command Line Tools: git wird nie aufgerufen, Anlegen gelingt trotzdem', async () => {
+		const git = fakeGit(configured);
+		expect(initGit('/x', git.run, () => false)).toEqual({
+			initialized: false,
+			committed: false,
+			reason: MAC_WITHOUT_GIT,
+		});
+		expect(git.calls).toEqual([]);
+
+		const parent = await mkdtemp(join(tmpdir(), 'ds-create-'));
+		try {
+			const result = await scaffold(join(parent, 'mac'), { git: git.run, gitReady: () => false });
+			expect(result.git.reason).toMatch(/auf diesem Mac nicht eingerichtet; für die Website nicht nötig/);
+			expect(await readdir(result.dir)).toContain('package.json');
+			expect(await readdir(result.dir)).not.toContain('.git');
+			expect(git.calls).toEqual([]);
+		} finally {
+			await rm(parent, { recursive: true, force: true });
+		}
+	});
+
 	it('in einem bestehenden Repository: nichts anlegen', () => {
 		const git = fakeGit({ 'rev-parse': { stdout: 'true\n' } });
-		expect(initGit('/x', git.run).reason).toMatch(/schon in einem Git-Repository/);
+		expect(initGit('/x', git.run, ready).reason).toMatch(/schon in einem Git-Repository/);
 		expect(git.calls).not.toContain('init --quiet');
+	});
+});
+
+describe('Vorab-Prüfung, ob git ohne Apple-Dialog läuft', () => {
+	const noClt = () => ({ status: 2, stdout: '' });
+	const cltDir = join('/Library', 'Developer', 'CommandLineTools');
+	const clt = () => ({ status: 0, stdout: `${cltDir}\n` });
+	const shim = join('/usr', 'bin', 'git');
+	const brewBin = join('/opt', 'homebrew', 'bin');
+	const brewGit = join(brewBin, 'git');
+	const brewReal = join('/opt', 'homebrew', 'Cellar', 'git', '2.47.0', 'bin', 'git');
+	const usrBin = join('/usr', 'bin');
+	const pathOf = (...dirs: string[]) => dirs.join(delimiter);
+	/**
+	 * Ausführbare Dateien (Pfad → echter Pfad) und Datei-Kennungen; nichts davon fragt das Dateisystem des
+	 * Testrechners.
+	 */
+	const fs = (files: Record<string, string>, ids: Record<string, string> = { [shim]: 'shim' }) => ({
+		executable: (file: string): string | null => files[file] ?? null,
+		fileId: (file: string): string | null => ids[file] ?? null,
+	});
+
+	it('außerhalb von macOS: immer, ohne etwas zu starten', () => {
+		const xcodeSelect = vi.fn(noClt);
+		const executable = vi.fn(() => null);
+		expect(gitReady({ platform: 'linux', xcodeSelect, executable })).toBe(true);
+		expect(gitReady({ platform: 'win32', xcodeSelect, executable })).toBe(true);
+		expect(xcodeSelect).not.toHaveBeenCalled();
+		expect(executable).not.toHaveBeenCalled();
+	});
+
+	it('Mac mit Command Line Tools: ja', () => {
+		const git = join(cltDir, 'usr', 'bin', 'git');
+		expect(gitReady({ platform: 'darwin', path: usrBin, xcodeSelect: clt, ...fs({ [git]: git }) })).toBe(
+			true,
+		);
+	});
+
+	it('Mac, xcode-select nennt einen gelöschten Ordner: nur der Platzhalter, also nein', () => {
+		expect(
+			gitReady({
+				platform: 'darwin',
+				path: pathOf(usrBin, join('/bin')),
+				xcodeSelect: clt,
+				...fs({ [shim]: shim }),
+			}),
+		).toBe(false);
+	});
+
+	it('Mac ohne Command Line Tools: nur der Platzhalter heißt nein', () => {
+		expect(
+			gitReady({
+				platform: 'darwin',
+				path: pathOf(usrBin, join('/bin')),
+				xcodeSelect: noClt,
+				...fs({ [shim]: shim }),
+			}),
+		).toBe(false);
+		expect(
+			gitReady({
+				platform: 'darwin',
+				path: usrBin,
+				xcodeSelect: () => ({ status: null, stdout: '', error: new Error('spawn ENOENT') }),
+				...fs({}),
+			}),
+		).toBe(false);
+	});
+
+	it('Mac ohne Command Line Tools, Homebrew-git zuerst im PATH: ja', () => {
+		expect(
+			gitReady({
+				platform: 'darwin',
+				path: pathOf(brewBin, usrBin),
+				xcodeSelect: noClt,
+				...fs({ [brewGit]: brewReal, [shim]: shim }, { [shim]: 'shim', [brewReal]: 'brew' }),
+			}),
+		).toBe(true);
+	});
+
+	it('Mac ohne Command Line Tools: /usr/bin vor Homebrew startet den Platzhalter, also nein', () => {
+		expect(
+			gitReady({
+				platform: 'darwin',
+				path: pathOf(usrBin, brewBin),
+				xcodeSelect: noClt,
+				...fs({ [brewGit]: brewGit, [shim]: shim }),
+			}),
+		).toBe(false);
+	});
+
+	it('Mac ohne Command Line Tools: Verknüpfung auf den Platzhalter zählt als Platzhalter', () => {
+		const local = join('/usr', 'local', 'bin');
+		expect(
+			gitReady({
+				platform: 'darwin',
+				path: pathOf(local, usrBin),
+				xcodeSelect: noClt,
+				...fs({ [join(local, 'git')]: shim, [shim]: shim }),
+			}),
+		).toBe(false);
+	});
+
+	it('Mac ohne Command Line Tools: dieselbe Datei unter anderer Schreibweise ist der Platzhalter (Gerät + Inode)', () => {
+		// Dateisystem ohne Groß-/Kleinschreibung: `/USR/BIN/git` und eine harte Verknüpfung sind dieselbe Datei.
+		const upper = join('/USR', 'BIN');
+		const hard = join('/opt', 'tools');
+		const ids = { [shim]: 'shim', [join(upper, 'git')]: 'shim', [join(hard, 'git')]: 'shim' };
+		for (const dir of [upper, hard]) {
+			const git = join(dir, 'git');
+			expect(
+				gitReady({
+					platform: 'darwin',
+					path: pathOf(dir, brewBin),
+					xcodeSelect: noClt,
+					...fs({ [git]: git }, ids),
+				}),
+			).toBe(false);
+		}
+		// Gibt es /usr/bin/git gar nicht (keine Kennung), zählt nur der Pfad.
+		expect(
+			gitReady({
+				platform: 'darwin',
+				path: hard,
+				xcodeSelect: noClt,
+				...fs({ [join(hard, 'git')]: join(hard, 'git') }, {}),
+			}),
+		).toBe(true);
 	});
 });
 

@@ -8,8 +8,9 @@ if (args.includes('--help') || args.includes('-h')) {
 	console.log(
 		'Legt eine neue Website für DealSystem an.\n\n' +
 			'  npm create dealsystem-site@latest [ordner]\n\n' +
-			'Ohne Ordner entsteht `meine-website`. Der Ordner muss leer sein. Ist Git installiert, wird der Ordner ein\n' +
-			'Git-Repository mit einem ersten Commit.',
+			'Ohne Ordner entsteht `meine-website`. Der Ordner muss leer sein. Ist Git eingerichtet, wird der Ordner ein\n' +
+			'Git-Repository mit einem ersten Commit. Für die Website ist Git nicht nötig; fehlt es, geht es ohne weiter.\n' +
+			'Auf einem Mac ohne Command Line Tools ruft der Starter Git gar nicht erst auf.',
 	);
 	process.exit(0);
 }

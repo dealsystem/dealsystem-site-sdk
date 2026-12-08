@@ -5,7 +5,7 @@ description: Der Anfang mit einem neuen Kunden, von der ersten Nachricht bis zum
 
 # Erster Entwurf: fragen, lokal zeigen, erst dann hochladen
 
-Nachschlagen: `node_modules/@dealsystem/site/docs/ablauf.md` (Schritte 0, 4 und 6).
+Nur bei Bedarf: `node_modules/@dealsystem/site/docs/ablauf.md`. Alles für den Entwurf steht hier.
 
 ## 0. Zuerst das Ziel
 
@@ -14,39 +14,42 @@ Weißt du noch nichts über den Kunden, frag zuerst nach dem Ziel der Seite, in 
 > Was bietest du an, für wen, und was soll ein Besucher auf deiner Seite tun: anrufen, ein Formular ausfüllen,
 > einen Termin buchen?
 
-Weißt du schon genug (aus dem Auftrag, aus Dateien, aus den Firmendaten von `npx dealsystem sync`), frag nicht
-noch einmal: Schlag eine passende Struktur vor (Skill `website-planen`) und frag „Passt das so, oder sollen wir es
-vorher kurz besprechen?“. Ein Ja heißt (b), „besprechen“ heißt (a).
+Weißt du schon genug (Auftrag, Dateien, Firmendaten aus dem CRM), frag nicht noch einmal: Schlag
+eine Struktur vor (Skill `website-planen`) und frag „Passt das so, oder sollen wir es vorher kurz besprechen?“.
+Ein Ja heißt (b), „besprechen“ heißt (a).
 
 ## 1. Dann das Vorgehen: genau eine Frage
 
 > Wie möchtest du vorgehen? (a) Wir besprechen kurz deine Seite, ich stelle dir ein paar Fragen nacheinander.
 > (b) Ich lege einfach los und baue dir aus dem, was ich habe, einen ersten Entwurf.
 
-Bau, lade und frag nichts anderes, bevor er geantwortet hat. Keine Bitte um die Anmeldung in derselben
-Nachricht.
+Bau, lade und frag nichts anderes, bevor er geantwortet hat; keine Bitte um die Anmeldung in derselben
+Nachricht. Fragen und Auswahl-Optionen (auch Frage-Karten deines Werkzeugs) stehen in **seiner** Anrede und
+Sprache, Zwischenmeldungen ebenso. Duzt er dich, heißt es „deine Fotos“, nicht „Ihre Fotos“.
 
 ## 2a. Kurz besprechen
 
-3 bis 5 Fragen, **je eine pro Nachricht**, in einfachen Worten. Überspring, was er schon gesagt hat:
-
-1. Was soll ein Besucher auf der Seite tun (anrufen, Anfrage senden, Termin buchen)?
-2. Wen möchtest du damit ansprechen?
-3. Wie soll sie wirken? Gibt es eine Seite, die dir gefällt?
-4. Welche Fotos hast du (Porträt, Team, deine Arbeit, Räume)? Schick sie mir gern.
-5. Welche Seiten brauchst du (z. B. Start, Leistungen, Über mich, Kontakt)? Einen Vorschlag nach Ziel hat der
-   Skill `website-planen`.
+3 bis 5 Fragen, **je eine pro Nachricht**, in einfachen Worten; überspring, was er schon gesagt hat: was
+Besucher tun sollen, wen er ansprechen will, wie die Seite wirken soll (Vorbilder), welche Fotos er hat
+(Porträt, Team, Arbeiten, Räume; „Schick sie mir gern“), welche Seiten (Vorschlag: Skill `website-planen`).
 
 ## 2b. Einfach loslegen
 
-Nimm, was du hast: was er geschrieben hat, Dateien im Projektordner (Fotos mit `npx dealsystem image add`,
-Skill `bild-einbauen`), eine bestehende Website oder ein Profil, **nur wenn er die Adresse nennt**, und die
-Firmendaten aus `npx dealsystem sync` (`data.site`). Daraus ein erster Entwurf mit der Struktur aus
-`website-planen`.
+Nimm, was du hast: seine Nachrichten, Dateien im Projektordner (Fotos: Skill `bild-einbauen`), eine bestehende
+Website oder ein Profil, **nur wenn er die Adresse nennt**, und die Firmendaten aus dem CRM (im Code
+`data.site`, in `npx dealsystem sync --json` unter `data.site`; leere Werte sind `null`). Daraus ein Entwurf mit
+der Struktur aus `website-planen`.
 
-- Erfinde nichts (AGENTS.md): Was fehlt, steht als sichtbarer Platzhalter da, z. B. „[Hier kommt Ihr Porträt]“
-  oder „[Ihre Leistungen in zwei Sätzen]“, als `<Text>` mit festem `key`, damit er es später im CRM tauscht.
+- Erfinde nichts: Was fehlt, steht als sichtbarer Platzhalter da, z. B. „[Hier kommt Ihr Porträt]“, als
+  `<Text>` mit festem `key`, damit er es später im CRM tauscht.
+- Website-Texte schreibst du in der Anrede der Website: Zeile „Anrede der Website: …“ von `npx dealsystem sync`
+  (fehlt, solange keine gesetzt ist). Sie kann „Sie“ sein, auch wenn ihr euch duzt. Rückfall für Anrede und
+  Firmendaten: `site.salutation` bzw. `legal.*` in `.dealsystem/content.json`.
 - Behaupte nicht, du kennst frühere Gespräche oder andere Chats.
+- Lange deutsche Wörter („Renovierungsbedürftig“) dürfen in Karten und Knöpfen nicht überlaufen: dort
+  `hyphens: auto` und `overflow-wrap: break-word` (`<html lang="de">` steht in `src/app.html`).
+- Die Anschrift aus dem CRM ist mehrzeilig: das Element, das `data.site.address` ausgibt, bekommt
+  `white-space: pre-line`.
 
 ## 3. Lokal zeigen und gemeinsam ändern
 
@@ -55,13 +58,11 @@ Firmendaten aus `npx dealsystem sync` (`data.site`). Daraus ein erster Entwurf m
 bis er zufrieden ist. Prüfen (`npm run check`, `npm run build`, `npx dealsystem check --output build`) gehört
 dazu, aber nicht in die Nachricht an ihn.
 
-**Läufst du nicht auf seinem Rechner** (etwa als Agent in der Cloud), kann er localhost nicht öffnen. Sag das in
-einem Satz, überspring das lokale Zeigen und lade nach seinem Okay direkt als Vorschau hoch (Schritt 4).
+**Läufst du nicht auf seinem Rechner** (etwa in der Cloud), kann er localhost nicht öffnen. Sag das in einem
+Satz und lade nach seinem Okay direkt als Vorschau hoch (Schritt 4).
 
 ## 4. Hochladen erst nach seinem Okay
 
-Erst wenn er zum lokalen Stand ausdrücklich Ja sagt („passt, zeig es online“): `npx dealsystem deploy -m "…"`
-und ihm die Vorschau-Adresse geben. Die Seite läuft zuerst unter einer Adresse wie `<name>.dealsystem.site`;
-eine eigene Domain kann er später verbinden (Eigene Website → Domains, Skill `domain-verbinden`).
-
-Veröffentlichen ist ein eigener Schritt mit einem eigenen Ja zu genau dieser Vorschau: Skill `veroeffentlichen`.
+Erst wenn er zum lokalen Stand ausdrücklich Ja sagt („passt, zeig es online“): weiter mit Skill
+`veroeffentlichen`. Die Seite läuft zuerst unter einer Adresse wie `<name>.dealsystem.site`; eine eigene Domain
+verbindet er später (Skill `domain-verbinden`). Veröffentlichen braucht ein eigenes Ja zu genau dieser Vorschau.

@@ -1,6 +1,7 @@
 // Stand der Rechtstexte, wie ihn der Server jetzt meldet (`legalProfileMissing`). `publish` und `status` geben
 // ihn aus, damit der Agent nicht aus einer veralteten `.dealsystem/content.json` rät.
 
+import { oneLine } from '../cli/untrusted.js';
 import type { WebsiteDetails } from './types.js';
 
 const LABELS: Record<string, string> = {
@@ -44,6 +45,12 @@ export interface SiteState {
 	 * Live-Version als Objekt (`--json` ändert sich nur additiv).
 	 */
 	liveVersionNumber: number | null;
+	/**
+	 * Wie die Live-Version entstand: genau der `trigger` des Core, auch ein Wert, den diese CLI nicht kennt; `null`, wenn
+	 * nichts live ist. `upload` = hochgeladener Stand (live geschaltet per `publish` oder im CRM), `content` = automatisch
+	 * mit den Inhalten aus dem CRM neu gebaut, `patch` = Texte im CRM ohne Neubau übernommen. Additiv seit 1.0.1.
+	 */
+	liveVersionTrigger: string | null;
 	/** Fehlende Pflichtangaben für die Rechtstexte (`imprintHtml` …); leer = vollständig oder Stand unbekannt. */
 	legalMissing: string[];
 	/** Hauptadresse: vom Core (`publicUrl`), bei einem älteren Core `https://` + Hauptdomain bzw. Standard-Host. */
@@ -56,18 +63,57 @@ export function siteState(site: WebsiteDetails): SiteState {
 		status: site.status,
 		live: site.liveVersionId !== null,
 		liveVersionNumber: site.liveVersion?.number ?? null,
+		liveVersionTrigger: site.liveVersion?.trigger ?? null,
 		legalMissing: [...(site.legalProfileMissing ?? [])],
 		publicUrl: site.publicUrl ?? (host ? `https://${host}` : null),
 	};
 }
 
-/** Textzeilen zum Stand: Adresse und Live-Stand; Rechtstexte nur, wenn wirklich etwas fehlt. */
-export function siteStateLines(state: SiteState): string[] {
+/**
+ * Anlass der Live-Version in Klammern, aus `trigger` (und bei Inhalts-Versionen dem Anlass, den der Core als
+ * `message` mitgibt). Leer bei einem unbekannten Auslöser.
+ */
+export function liveVersionOrigin(version: { trigger: string; message: string | null } | null): string {
+	if (!version) return '';
+	const reason = version.message ? oneLine(version.message, 120) : '';
+	const because = reason ? `; Anlass: ${reason}` : '';
+	switch (version.trigger) {
+		case 'upload':
+			return ' (hochgeladener Stand, live geschaltet per `publish` oder im CRM)';
+		case 'content':
+			return ` (automatisch mit den aktuellen Inhalten aus dem CRM neu gebaut${because})`;
+		case 'patch':
+			return ` (Texte im CRM geändert, ohne Neubau übernommen${because})`;
+		default:
+			return '';
+	}
+}
+
+/** Kurzer Anlass je Version für die Versionsliste von `status`; unbekannte Auslöser ohne Angabe. */
+export const VERSION_ORIGIN: Readonly<Record<string, string>> = {
+	upload: 'hochgeladen',
+	content: 'automatisch neu gebaut (CRM)',
+	patch: 'Texte aus dem CRM, ohne Neubau',
+};
+
+/** Satz, dass Änderungen des Inhabers im CRM neue Versionen erzeugen; steht unter dem Live-Stand. */
+export const OWNER_CHANGES_LINE =
+	'Live-Schalten, Domain und Inhalte im CRM ändert der Inhaber selbst; dabei entstehen neue Versionen. Das ist normal.';
+
+/**
+ * Textzeilen zum Stand: Adresse und Live-Stand mit Anlass; Rechtstexte nur, wenn wirklich etwas fehlt.
+ * `message`: Anlass der Live-Version (`liveVersion.message`), falls bekannt.
+ */
+export function siteStateLines(state: SiteState, message: string | null = null): string[] {
 	const address = state.publicUrl ?? '(keine Adresse gemeldet)';
+	const origin =
+		state.liveVersionTrigger !== null
+			? liveVersionOrigin({ trigger: state.liveVersionTrigger, message })
+			: '';
 	return [
-		state.live
-			? `Live: Version ${state.liveVersionNumber ?? '?'} unter ${address}.`
-			: `Noch nichts live. Nach dem Veröffentlichen erreichbar unter ${address}.`,
+		...(state.live
+			? [`Live ist Version ${state.liveVersionNumber ?? '?'} unter ${address}${origin}.`, OWNER_CHANGES_LINE]
+			: [`Noch nichts live. Nach dem Veröffentlichen erreichbar unter ${address}.`]),
 		...(state.legalMissing.length ? [legalStatusLine({ complete: false, missing: state.legalMissing })] : []),
 	];
 }

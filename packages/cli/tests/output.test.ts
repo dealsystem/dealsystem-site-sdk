@@ -185,6 +185,32 @@ describe('Bibliothek für den Build-Host', () => {
 		expect(sourceOnly).toContain('Die fertige Seite ist noch NICHT geprüft');
 		expect(sourceOnly).toContain('npx dealsystem check --output build');
 	});
+
+	it('listWarnings: false zählt Warnungen nur, nennt herabgestufte (beim Hochladen Fehler) aber einzeln', () => {
+		const warning = (rule: string, downgraded: boolean): CheckResult['warnings'][number] => ({
+			rule,
+			severity: 'warning',
+			file: 'dealsystem.config.ts',
+			line: 3,
+			column: null,
+			message: `Meldung ${rule}.`,
+			fix: 'So beheben.',
+			...(downgraded ? { downgraded: true as const } : {}),
+		});
+		const text = formatCheckText(
+			{
+				passed: true,
+				ruleSetVersion: RULE_SET_VERSION,
+				stages: ['source'],
+				errors: [],
+				warnings: [warning('QUA-012', false), warning('STR-001', true)],
+			},
+			{ listWarnings: false },
+		);
+		expect(text).not.toContain('Meldung QUA-012');
+		expect(text).toContain('Meldung STR-001. – So beheben. [STR-001, Warnung, beim Hochladen ein Fehler]');
+		expect(text).toContain('0 Fehler, 2 Warnungen');
+	});
 });
 
 describe('Upload', () => {

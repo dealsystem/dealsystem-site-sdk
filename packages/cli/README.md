@@ -38,7 +38,8 @@ Allgemein: `--json`, `--dir <ordner>`, `--site <id>`, `--api-url <url>` (oder `D
 
 **Aktualisieren:** `npx dealsystem@latest upgrade` installiert `@dealsystem/site@latest` und `dealsystem@latest`
 im Projekt, auch über eine Hauptversion hinweg, und ruft danach die neu installierte CLI mit
-`sync --fix-config` und `check` auf (`--tag next` für Vorabversionen). Der Befehl ruft die DealSystem-API nicht
+`sync --fix-config` und `check` auf (`--tag next` für Vorabversionen). Warnungen der Prüfung zählt `upgrade` nur;
+einzeln nennt sie `npx dealsystem check --output build` im nächsten Schritt. Der Befehl ruft die DealSystem-API nicht
 auf; `sync` läuft ohne Anmeldung offline. Was sich mit einer Hauptversion ändert, steht in
 `node_modules/@dealsystem/site/docs/upgrade.md`.
 
@@ -49,9 +50,17 @@ am Ende der Ausgabe. Jede Anfrage an DealSystem trägt `X-Dealsystem-Cli` (Versi
 installiert, `X-Dealsystem-Sdk`. Ist die CLI zu alt, lehnt DealSystem mit `client_outdated` ab; die CLI sagt dann
 „Aktualisiere: `npx dealsystem@latest upgrade`“. Nennt der Server ein `fix`, gilt seins.
 
-`deploy` und `status` melden in `data.site` den Stand der Seite: `{ status, live, liveVersion, legalMissing,
-publicUrl }` (`liveVersion`: Nummer oder `null`; `publicUrl`: Hauptadresse, bei älterem Server aus Hauptdomain
-oder Standard-Host). Dateien direkt im Projektordner, die nicht hochgeladen werden, nennt `deploy` als Hinweis
+`deploy` und `status` melden in `data.site` den Stand der Seite: `{ status, live, liveVersionNumber,
+liveVersionTrigger, legalMissing, publicUrl }` (`liveVersionNumber`: Nummer oder `null`; `liveVersionTrigger`: wie
+die Live-Version entstand, genau der Wert des Servers (`upload` = hochgeladener Stand, `content` = automatisch mit
+den Inhalten aus dem CRM neu gebaut, `patch` = Texte im CRM ohne Neubau übernommen; ein neuer Server kann weitere
+Werte liefern, die die CLI unverändert durchreicht), `null`, wenn nichts live ist; `publicUrl`: Hauptadresse, bei älterem Server
+aus Hauptdomain oder Standard-Host). Im Text steht der Anlass hinter der Live-Version. Live-Schalten, Domain und
+Inhalte ändert der Inhaber auch selbst im CRM; dabei entstehen neue Versionen, und eine höhere Live-Nummer als die
+zuletzt hochgeladene ist normal. Jede Vorschau baut DealSystem mit den aktuellen Inhalten aus dem CRM. `sync` meldet in `data.site`
+Anrede (`salutation`: `sie`, `du` oder `null`) und Firmendaten aus dem Schnappschuss (`name`, `primaryHost`, `locale`,
+`company`, `email`, `phone`, `address`; leer = `null`; ohne Schnappschuss `site: null`) und schreibt „Anrede der
+Website: Sie.“ bzw. „… du.“. Dateien direkt im Projektordner, die nicht hochgeladen werden, nennt `deploy` als Hinweis
 (`data.notUploadedRootFiles`). Welche Dateien hochgehen, sagt `@dealsystem/site/project.json` im installierten SDK.
 
 Exit-Codes: `0` ok · `1` Prüfung oder Build fehlgeschlagen · `2` falscher Aufruf oder Bestätigung nötig ·

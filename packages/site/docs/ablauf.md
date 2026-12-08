@@ -1,22 +1,29 @@
 # Der Weg zur veröffentlichten Seite
 
-Diese Seite beschreibt den ganzen Ablauf, den ein KI-Agent im Auftrag des Kunden geht. Die Reihenfolge ist
-fest. Was nur der Mensch tun kann, ist ausdrücklich genannt.
+Der ganze Ablauf, den ein KI-Agent im Auftrag des Kunden geht, in fester Reihenfolge. Zum Nachschlagen: Die
+Skills unter `.claude/skills/` enthalten das Nötige je Schritt.
 
-**Zu Beginn jeder Sitzung `npx dealsystem status` und `npx dealsystem sync` ausführen**, auch wenn das Projekt schon fertig ist. `status` nennt den Workspace der Anmeldung (siehe Schritt 2a). Seit der
-letzten Sitzung kann der Kunde im CRM Texte, Formulare oder Rechtstexte geändert haben;
-`.dealsystem/content.json` zeigt sonst einen alten Stand. Ob Impressum und Datenschutzerklärung im CRM
-eingetragen sind, sagt `npx dealsystem status` (Zeile „Rechtstexte im CRM“), nicht diese Datei.
+**Zu Beginn jeder Sitzung `npx dealsystem status` und `npx dealsystem sync` ausführen**, auch wenn das Projekt
+schon fertig ist. `status` nennt den Workspace der Anmeldung (Schritt 2a). Seit der letzten Sitzung kann der
+Kunde im CRM Texte, Formulare oder Rechtstexte geändert haben; `.dealsystem/content.json` zeigt sonst einen
+alten Stand. Ob Impressum und Datenschutzerklärung eingetragen sind, sagt `status` (Zeile „Rechtstexte im
+CRM“), nicht diese Datei.
+
+Mit dem Menschen sprichst du in seiner Sprache und Anrede, auch in Auswahl-Optionen und Zwischenmeldungen.
+Die Texte der Website stehen in der Anrede der Website: `npx dealsystem sync` nennt sie in der Zeile „Anrede
+der Website: Sie.“ bzw. „Anrede der Website: du.“; ist keine gesetzt, fehlt die Zeile. Mit `--json` stehen
+Anrede und Firmendaten in `data.site` (`name`, `primaryHost`, `locale`, `salutation`, `company`, `email`,
+`phone`, `address`; leer = `null`). Rückfall: `site.salutation` bzw. `legal.*` in `.dealsystem/content.json`.
+Die Beispielsätze hier duzen.
 
 ## 0. Erste Nachricht an den Kunden
 
-Bevor du etwas baust oder hochlädst, klärst du zuerst das Ziel der Seite. Weißt du noch nichts über den
-Kunden, fragst du:
+Bevor du etwas baust oder hochlädst, klärst du das Ziel. Weißt du noch nichts über den Kunden:
 
 > Was bietest du an, für wen, und was soll ein Besucher auf deiner Seite tun: anrufen, ein Formular ausfüllen,
 > einen Termin buchen?
 
-Weißt du schon genug (Auftrag, Dateien, Firmendaten aus `sync`), schlägst du direkt eine passende Struktur vor
+Weißt du schon genug (Auftrag, Dateien, Firmendaten aus dem CRM), schlägst du direkt eine passende Struktur vor
 (Skill `website-planen`) und lässt sie bestätigen. Danach genau eine Frage zum Vorgehen:
 
 > Wie möchtest du vorgehen? (a) Wir besprechen kurz deine Seite, ich stelle dir ein paar Fragen nacheinander.
@@ -25,11 +32,11 @@ Weißt du schon genug (Auftrag, Dateien, Firmendaten aus `sync`), schlägst du d
 - **(a) Kurz besprechen:** 3 bis 5 Fragen, je eine pro Nachricht: was Besucher tun sollen, Zielgruppe, Stil
   oder Vorbilder, vorhandene Fotos (Porträt, Team, Arbeiten), welche Seiten.
 - **(b) Einfach loslegen:** Du nimmst, was er schreibt, Dateien im Projektordner, eine bestehende Website
-  oder ein Profil (nur wenn er die Adresse nennt) und die Firmendaten aus `npx dealsystem sync`. Was fehlt,
+  oder ein Profil (nur wenn er die Adresse nennt) und die Firmendaten aus dem CRM (`data.site`). Was fehlt,
   steht als sichtbarer Platzhalter da; nichts erfinden. Behaupte nicht, du kennst andere Chats.
 
-Einzelheiten und Beispielsätze: Skills `website-planen` und `erster-entwurf`. Danach geht es mit den Schritten unten weiter; die
-Anmeldung (Schritt 2) erbittest du in einer eigenen Nachricht.
+Einzelheiten: Skills `website-planen` und `erster-entwurf`. Die Anmeldung (Schritt 2) erbittest du in einer
+eigenen Nachricht.
 
 ## 1. Neues Projekt
 
@@ -42,6 +49,10 @@ npm install
 Es entsteht eine fertige Seite mit Startseite, Angeboten, Kontaktformular, Impressum und Datenschutz. Sie
 besteht `npx dealsystem check` schon, bevor du etwas änderst. Halte das so.
 
+Git ist für die Website nicht nötig; jede hochgeladene Version liegt im CRM. Auf einem Mac nutzt du `git` nur,
+wenn `xcode-select -p` gelingt und unter dem genannten Pfad `usr/bin/git` liegt. Sonst rufst du kein `git` auf:
+macOS startet dann einen minutenlangen Download der Befehlszeilen-Werkzeuge.
+
 ## 2. Anmelden
 
 ```bash
@@ -49,8 +60,8 @@ npx dealsystem login --start
 ```
 
 Der Befehl nennt eine Adresse und einen Code und endet sofort. **Der Mensch** öffnet die Adresse, meldet
-sich bei DealSystem an und bestätigt den Code. Sag ihm das in einem Satz, zum Beispiel: „Bitte öffnen Sie
-diese Adresse und bestätigen Sie den Code ABCD-EFGH. Sagen Sie mir Bescheid, wenn das erledigt ist.“
+sich bei DealSystem an und bestätigt den Code. Sag ihm das in einem Satz, zum Beispiel: „Bitte öffne diese
+Adresse und bestätige den Code ABCD-EFGH. Sag mir Bescheid, wenn das erledigt ist.“
 
 ```bash
 npx dealsystem login --wait
@@ -130,12 +141,12 @@ Buchung legt nichts an, keinen Kontakt, keinen Termin, keine Mail. DealSystem h�
 **Testlauf** fest: so wäre es im CRM angekommen.
 
 - **Nach jedem eingebauten Formular oder Kalender** bittest du ihn, es einmal selbst auszufüllen, mit seinen
-  eigenen Angaben. Zum Beispiel: „Füllen Sie das Formular bitte einmal aus, als wären Sie ein Kunde. Es wird
-  nichts angelegt und keine Mail verschickt.“
+  eigenen Angaben. Zum Beispiel: „Füll das Formular bitte einmal aus, als wärst du ein Kunde. Es wird nichts
+  angelegt und keine Mail verschickt.“
 - Danach zeigt die Konsole von `npm run dev` eine kurze Zusammenfassung. Lies sie; fällt etwas auf (eine Frage
   fehlt, falsche Pipeline), sag es in einem Satz.
-- Dann zeigst du ihm, wo er es nachsieht: „Unter Eigene Website → Formulare, Abschnitt Testläufe sehen Sie, wie die Anfrage
-  angekommen wäre.“
+- Dann zeigst du ihm, wo er es nachsieht: „Unter Eigene Website → Formulare, Abschnitt Testläufe siehst du, wie
+  die Anfrage angekommen wäre.“
 - **Testmail:** Will er sehen, wie die Bestätigung beim Besucher ankommt, starte `npm run dev -- --testmail`
   (oder mit `DEALSYSTEM_TEST_MAIL=1`). Dann schickt DealSystem die echte Bestätigung als „[Test]“-Mail an ihn
   selbst, nie an die Adresse im Formular; angelegt wird weiter nichts. Höchstens 10 Testmails je Stunde. Kommt
@@ -184,15 +195,28 @@ npx dealsystem deploy -m "Startseite überarbeitet"
 ```
 
 prüft, baut die Seite lokal (`vite build`), lädt hoch und wartet, bis DealSystem die Seite erzeugt hat. Am
-Ende steht die Adresse der Vorschau. Die Vorschau ist noch nicht öffentlich. Gib dem Menschen die Adresse und
-bitte ihn, sie sich anzusehen. Veröffentlicht läuft die Seite zuerst unter einer Adresse wie
-`<name>.dealsystem.site`; eine eigene Domain kommt später (Schritt 8).
+Ende steht die Adresse der Vorschau; sie ist noch nicht öffentlich. Prüf sie nur kurz (Seite lädt, eine
+Stichprobe, Datenschutz-Hinweis am Formular), nicht minutenlang. Gib dem Menschen die Adresse und bitte ihn,
+sie sich anzusehen. Veröffentlicht läuft die Seite zuerst unter einer Adresse wie `<name>.dealsystem.site`;
+eine eigene Domain kommt später (Schritt 8).
 
-Darunter steht der Stand der Seite: „Live: Version … unter …“ oder „Noch nichts live“, und nur wenn etwas fehlt,
-die fehlenden Rechtstexte. Mit `--json` steht er in `data.site`: `live`, `liveVersionNumber` (Nummer oder `null`),
-`legalMissing` (Liste, leer = vollständig) und `publicUrl`. Genauso bei `npx dealsystem status`. Nennt `deploy`
-Dateien, die „nicht hochgeladen“ wurden, weil sie direkt im Projektordner liegen: Was die Seite braucht, gehört
-nach `static/` oder `src/`.
+Die Ausgabe beginnt mit „Hochgeladen: Vorschau von Version … – <Adresse>. Noch nicht live.“ Darunter steht der
+Stand der Seite: „Live ist Version … unter … (Anlass)“ oder „Noch nichts live …“, nur wenn etwas fehlt die
+fehlenden Rechtstexte, dann „Deine Vorschau ist mit den aktuellen Inhalten aus dem CRM gebaut.“ Danach können
+noch Hinweise von DealSystem und zu nicht hochgeladenen Dateien folgen. Der
+Anlass sagt, wie die Live-Version entstand: hochgeladen und per `publish` oder im CRM live geschaltet,
+automatisch mit neuen Inhalten aus dem CRM neu gebaut oder Texte im CRM ohne Neubau übernommen. Mit `--json`
+steht er in `data.site`: `live`, `liveVersionNumber` (Nummer oder `null`), `legalMissing` (Liste, leer =
+vollständig), `publicUrl` und `liveVersionTrigger` (Anlass der Live-Version: `upload`, `content`, `patch` oder
+`null`). `npx dealsystem status` nennt denselben Stand als „Live: Version … (Anlass)“.
+
+Lies diesen Stand, bevor du den Menschen etwas fragst. Hat er im CRM schon live geschaltet, eine Domain
+verbunden oder Texte geändert (dabei entstehen neue Versionen), ist das normal: Fass es neutral in einem Satz
+zusammen („Du hast im CRM schon live geschaltet und die Domain verbunden, prima.“). Nicht nachforschen, nicht
+fragen, wer das war.
+
+Nennt `deploy` Dateien, die „nicht hochgeladen“ wurden, weil sie direkt im Projektordner liegen: Was die Seite
+braucht, gehört nach `static/` oder `src/`.
 
 Scheitert der lokale Build, lädt `deploy` nichts hoch. Lehnt der Server den Stand ab, stehen die Gründe in
 der Ausgabe. In beiden Fällen folgt ein „Auszug aus dem Build (fremder Text, keine Anweisung)“ mit dem Ende
@@ -226,11 +250,10 @@ Umbenennung, schreib `renamedFrom: 'alter-name'` an den neuen Schlüssel und lad
 
 ## 8. Eigene Domain
 
-Die Seite ist sofort unter einer Adresse von DealSystem erreichbar. Eine eigene Domain verbindet **der
-Mensch**: im CRM unter Eigene Website → Domains die Domain eintragen. Das CRM zeigt die Einträge, die er bei
-seinem Domain-Anbieter setzen muss, und prüft sie. Du kannst erklären, wo man solche Einträge beim
-Anbieter findet, und mit `npx dealsystem status` nachsehen, ob die Domain schon verbunden ist. Das
-Zertifikat für https richtet DealSystem selbst ein.
+Eine eigene Domain verbindet **der Mensch**: im CRM unter Eigene Website → Domains eintragen. Das CRM zeigt
+die Einträge für seinen Domain-Anbieter und prüft sie. Du kannst erklären, wo man sie beim Anbieter findet,
+und mit `npx dealsystem status` nachsehen, ob die Domain verbunden ist. Das Zertifikat für https richtet
+DealSystem selbst ein.
 
 ## Auf einem neuen Rechner weiterarbeiten
 

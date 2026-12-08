@@ -19,6 +19,8 @@ import {
 	CONTENT_FILE,
 	GLOBAL_TYPES_CONTENT,
 	GLOBAL_TYPES_FILE,
+	salutationLine,
+	snapshotSite,
 } from '../project/snapshot.js';
 import { SVELTE_CONFIG_TEMPLATE, VITE_CONFIG_TEMPLATE } from '../project/svelteConfig.js';
 import { createUploadFileSet } from '../project/uploadFiles.js';
@@ -111,6 +113,8 @@ export async function syncCommand(ctx: CommandContext): Promise<CommandResult> {
 			? []
 			: compareSnapshot(snapshot, config.data, codeSlotKeys(createUploadFileSet(ctx.projectDir)));
 	const agentFilesLine = agentFilesNote(agentFiles);
+	const site = snapshot === null ? null : snapshotSite(snapshot);
+	const salutation = salutationLine(site);
 
 	const notes = [
 		offline
@@ -118,6 +122,7 @@ export async function syncCommand(ctx: CommandContext): Promise<CommandResult> {
 				? `Offline: ${CONTENT_FILE} fehlt, kein Abgleich mit dem CRM.`
 				: `Offline: Abgleich mit der vorhandenen ${CONTENT_FILE}.`
 			: `Inhalte gespeichert in ${CONTENT_FILE}.`,
+		...(salutation ? [salutation] : []),
 		...drift.map((d) => `${SITE_CONFIG_FILE} – ${d.message} – ${d.fix}`),
 		...(typesCreated ? [`${GLOBAL_TYPES_FILE} angelegt.`] : []),
 		agentsMd === 'skipped'
@@ -131,6 +136,8 @@ export async function syncCommand(ctx: CommandContext): Promise<CommandResult> {
 		exitCode: EXIT.ok,
 		data: {
 			contentFile: offline ? null : CONTENT_FILE,
+			// Additiv seit 1.0.1: Anrede und Firmendaten aus dem Schnappschuss; `null` ohne Schnappschuss.
+			site,
 			drift,
 			typesFileCreated: typesCreated,
 			agentsMd,

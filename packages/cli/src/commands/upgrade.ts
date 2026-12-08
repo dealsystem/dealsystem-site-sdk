@@ -221,7 +221,15 @@ export async function upgradeCommand(ctx: CommandContext): Promise<CommandResult
 			? `sync --fix-config${syncOffline ? ' --offline (nicht angemeldet oder kein Netz)' : ''}: ok${fixedFiles.length ? `, wiederhergestellt: ${fixedFiles.join(', ')} (alte Fassung als .bak)` : ''}.`
 			: `sync --fix-config ist gescheitert${sync.error ? `: ${sync.error.message} – ${sync.error.fix}` : ` (Exit-Code ${sync.exitCode ?? '–'})`}.`,
 		...(checkResult
-			? [formatCheckText(checkResult)]
+			? [
+					// Die Warnungen einzeln nennt der nächste Schritt (`check --output build`); hier stünden sie doppelt.
+					formatCheckText(checkResult, { listWarnings: false }),
+					...(checkResult.warnings.some((w) => !w.downgraded)
+						? [
+								'Die Warnungen im Einzelnen nennt `npx dealsystem check --output build` (nach `npm run build`).',
+							]
+						: []),
+				]
 			: [
 					`check lieferte kein Ergebnis${check.error ? `: ${check.error.message} – ${check.error.fix}` : ` (Exit-Code ${check.exitCode ?? '–'})`}.`,
 				]),

@@ -17,21 +17,22 @@ import {
 import { getRule } from '../check/catalog.js';
 import { checkResultToJson, formatCheckText, formatLocation } from '../check/format.js';
 import type { CommandContext, CommandResult } from '../cli/context.js';
+import { stripControl } from '../cli/untrusted.js';
 import { createTarGz } from '../project/tar.js';
 import { selectUploadFiles, UPLOAD_MAX_BYTES } from '../project/uploadFiles.js';
 import { runLocalCheck } from './check.js';
 
 const POLL_INTERVAL_MS = 3000;
+/**
+ * Stimmt, weil der Core für jeden Build (auch den der Vorschau) einen frischen Inhalts-Schnappschuss aus dem CRM
+ * erzeugt (`DEALSYSTEM_CONTENT_FILE`), nicht die lokale `.dealsystem/content.json` nimmt.
+ */
+const PREVIEW_CONTENT_LINE = 'Deine Vorschau ist mit den aktuellen Inhalten aus dem CRM gebaut.';
 const DEFAULT_TIMEOUT_SEC = 600;
 /** So viele Zeilen vom Ende des Build-Logs zeigt die Textausgabe. */
 export const LOG_EXCERPT_LINES = 40;
 /** Vite des Projekts, so wie der Build-Host es startet (`node node_modules/vite/bin/vite.js build`). */
 const VITE_BIN = 'node_modules/vite/bin/vite.js';
-// Farbcodes und Steuerzeichen aus fremdem Log; sie könnten das Terminal verstellen.
-// eslint-disable-next-line no-control-regex -- genau diese Zeichen sollen raus
-const ANSI_ESCAPE = /\u001b\[[0-9;?]*[ -/]*[@-~]/g;
-// eslint-disable-next-line no-control-regex -- genau diese Zeichen sollen raus
-const CONTROL_CHARS = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 
 export interface PackedSource {
 	tarball: Buffer;
@@ -73,13 +74,21 @@ export function notUploadedHint(files: readonly string[]): string[] {
 	];
 }
 
+/** Stand der Seite (`--json`: `site`) und die Textzeilen dazu. */
+interface CurrentSite {
+	state: SiteState;
+	lines: string[];
+}
+
 /**
  * Stand der Seite nach dem Build, vom Server (`GET /websites/{id}`). Fail-open: Antwortet der Server nicht, fehlt der
  * Stand (`null`), der Deploy selbst ist gelungen. Eine abgelaufene Anmeldung bleibt ein Fehler.
  */
-async function currentSiteState(ctx: CommandContext, siteId: string): Promise<SiteState | null> {
+async function currentSiteState(ctx: CommandContext, siteId: string): Promise<CurrentSite | null> {
 	try {
-		return siteState(await ctx.api().getWebsite(siteId));
+		const site = await ctx.api().getWebsite(siteId);
+		const state = siteState(site);
+		return { state, lines: siteStateLines(state, site.liveVersion?.message ?? null) };
 	} catch (e) {
 		if (e instanceof CliError && e.exitCode === EXIT.auth) throw e;
 		return null;
@@ -127,10 +136,7 @@ function withServerWarnings(result: CommandResult, warnings: readonly CheckFindi
  */
 export function logExcerptLines(log: string | null | undefined, max = LOG_EXCERPT_LINES): string[] {
 	if (!log) return [];
-	const lines = log
-		.replace(ANSI_ESCAPE, '')
-		.replace(/\r\n?/g, '\n')
-		.replace(CONTROL_CHARS, '')
+	const lines = stripControl(log)
 		.split('\n')
 		.map((line) => line.trimEnd());
 	while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
@@ -463,7 +469,7 @@ export async function deployCommand(ctx: CommandContext): Promise<CommandResult>
 		);
 	}
 
-	const preview = `Vorschau von Version ${version.number}: ${version.previewUrl ?? '(keine Vorschau-Adresse gemeldet)'}`;
+	const preview = `Hochgeladen: Vorschau von Version ${version.number} – ${version.previewUrl ?? '(keine Vorschau-Adresse gemeldet)'}.`;
 	// Warnungen, die nur der Server kennt (z. B. `MAN-001`); die der lokalen Prüfung stehen schon in `warnings`.
 	// Gleich heißt: dieselbe Regel, Datei und Meldung. Nur nach der Regel zu filtern verschluckte einen zweiten Fund
 	// derselben Regel, den nur der Server kennt.
@@ -477,11 +483,12 @@ export async function deployCommand(ctx: CommandContext): Promise<CommandResult>
 		const site = await currentSiteState(ctx, siteId);
 		return {
 			exitCode: EXIT.ok,
-			data: { ...data, published: false, site },
+			data: { ...data, published: false, site: site?.state ?? null },
 			text: [
-				preview,
-				`Version ${version.number} ist noch nicht live. Zeig dem Nutzer diese Vorschau. Nur nach seinem ausdrücklichen Ja zu genau dieser Vorschau: \`npx dealsystem publish --version ${version.id} --confirm\`. Lädst du danach noch einmal hoch, gilt das Ja nicht mehr: neue Vorschau zeigen, neu fragen.`,
-				...(site ? siteStateLines(site) : []),
+				`${preview} Noch nicht live.`,
+				`Zeig dem Nutzer diese Vorschau. Nur nach seinem ausdrücklichen Ja zu genau dieser Vorschau: \`npx dealsystem publish --version ${version.id} --confirm\`. Lädst du danach noch einmal hoch, gilt das Ja nicht mehr: neue Vorschau zeigen, neu fragen.`,
+				...(site?.lines ?? []),
+				PREVIEW_CONTENT_LINE,
 				...serverOnly,
 				...hint,
 			].join('\n'),
@@ -495,7 +502,7 @@ export async function deployCommand(ctx: CommandContext): Promise<CommandResult>
 		const site = await currentSiteState(ctx, siteId);
 		return {
 			...released,
-			data: { ...data, ...(released.data as object), site },
+			data: { ...data, ...(released.data as object), site: site?.state ?? null },
 			text: [...(asks ? [] : [preview]), ...serverOnly, released.text, ...hint].join('\n'),
 		};
 	} catch (e) {

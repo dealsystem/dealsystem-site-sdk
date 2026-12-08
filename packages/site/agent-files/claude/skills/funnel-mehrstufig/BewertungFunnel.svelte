@@ -207,6 +207,12 @@
 		margin-bottom: 0.375rem;
 		font-weight: 600;
 	}
+	/* Lange Wörter („Renovierungsbedürftig“) trennen statt überlaufen; braucht <html lang="de">. */
+	label,
+	button {
+		hyphens: auto;
+		overflow-wrap: break-word;
+	}
 	input,
 	select {
 		display: block;
@@ -221,6 +227,7 @@
 	}
 	.funnel__knoepfe {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.75rem;
 		margin-top: 1.5rem;
 	}
