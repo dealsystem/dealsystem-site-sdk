@@ -58,6 +58,18 @@ h3 {
 	margin: 0 0 1rem;
 }
 
+/* Lange deutsche Wörter („Renovierungsbedürftig“) trennen statt überlaufen,
+   in Überschriften, Knöpfen und Beschriftungen von Auswahl-Karten. */
+h1,
+h2,
+h3,
+button,
+label,
+.button {
+	hyphens: auto;
+	overflow-wrap: break-word;
+}
+
 h1 {
 	font-size: clamp(2rem, 5vw, 3rem);
 }

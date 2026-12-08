@@ -39,9 +39,11 @@ du schreibst sie nicht.
 | `src/app.css`                                                 | Farben, Schrift und Abstände als Variablen            |
 | `svelte.config.js`, `vite.config.ts`                          | fest vorgegeben; nicht ändern                         |
 
-Der Ordner muss leer sein. Vorhandene Dateien werden nie überschrieben. Ist Git installiert, wird der Ordner
+Der Ordner muss leer sein. Vorhandene Dateien werden nie überschrieben. Ist Git eingerichtet, wird der Ordner
 ein Git-Repository mit einem ersten Commit; ohne Name und E-Mail in der Git-Konfiguration bleibt der Commit
-aus (der Starter nennt den Grund und ändert die Git-Konfiguration nicht).
+aus (der Starter nennt den Grund und ändert die Git-Konfiguration nicht). Für die Website selbst ist Git nicht
+nötig: Fehlt es, legt der Starter kein Repository an und macht ohne weiter. Auf einem Mac ohne Command Line
+Tools ruft er `git` gar nicht erst auf, damit sich kein Installationsfenster von Apple öffnet.
 
 ## Lizenz
 

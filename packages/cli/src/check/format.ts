@@ -16,9 +16,15 @@ export function formatFinding(f: Finding): string {
 	return `${formatLocation(f)} – ${f.message} – ${f.fix} [${f.rule}, ${tag}]`;
 }
 
-export function formatCheckText(result: CheckResult): string {
+/**
+ * `listWarnings: false`: Warnungen nur zählen, nicht einzeln nennen (herabgestufte, die beim Hochladen Fehler wären,
+ * bleiben drin). Für `upgrade`, dessen nächster Schritt `check` sie ohnehin nennt.
+ */
+export function formatCheckText(result: CheckResult, options: { listWarnings?: boolean } = {}): string {
 	const lines: string[] = [];
-	for (const f of [...result.errors, ...result.warnings]) lines.push(formatFinding(f));
+	const warningsShown =
+		options.listWarnings === false ? result.warnings.filter((w) => w.downgraded) : result.warnings;
+	for (const f of [...result.errors, ...warningsShown]) lines.push(formatFinding(f));
 	const warnings = `${result.warnings.length} Warnung${result.warnings.length === 1 ? '' : 'en'}`;
 	const both = result.stages.includes('source') && result.stages.includes('output');
 	if (!result.passed) {

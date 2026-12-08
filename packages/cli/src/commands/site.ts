@@ -2,8 +2,16 @@
 
 import { writeFileSync } from 'node:fs';
 import { ApiError, CliError, EXIT } from '../api/errors.js';
-import { legalStatus, legalStatusLine, siteState } from '../api/legal.js';
+import {
+	legalStatus,
+	legalStatusLine,
+	liveVersionOrigin,
+	OWNER_CHANGES_LINE,
+	siteState,
+	VERSION_ORIGIN,
+} from '../api/legal.js';
 import type { VersionSummary, Website, WebsiteDetails } from '../api/types.js';
+import { oneLine } from '../cli/untrusted.js';
 import type { CommandContext, CommandResult } from '../cli/context.js';
 import {
 	lookupWorkspace,
@@ -175,11 +183,23 @@ export async function statusCommand(ctx: CommandContext): Promise<CommandResult>
 		...head,
 		`Seite: ${site.name} (${site.slug}), ID ${site.id} aus ${origin}, Zustand ${site.status}`,
 		`Adresse: ${state.publicUrl ?? '–'}`,
-		`Live: ${live ? `Version ${live.number}` : 'noch nichts live'}`,
+		`Live: ${live ? `Version ${live.number}${liveVersionOrigin(live)}` : 'noch nichts live'}`,
+		...(live ? [OWNER_CHANGES_LINE] : []),
 		legalStatusLine(legal),
 		'Letzte Versionen:',
 		...(versions.length
-			? versions.map((v) => `  ${v.number}  ${v.status}  ${v.previewUrl ?? ''}  ${v.message ?? ''}`.trimEnd())
+			? versions.map((v) =>
+					[
+						`  ${v.number}`,
+						v.status,
+						...(v.id === site.liveVersionId ? ['live'] : []),
+						...(Object.hasOwn(VERSION_ORIGIN, v.trigger) ? [VERSION_ORIGIN[v.trigger]!] : []),
+						oneLine(v.previewUrl ?? ''),
+						oneLine(v.message ?? ''),
+					]
+						.join('  ')
+						.trimEnd(),
+				)
 			: ['  keine']),
 		'Domains:',
 		...(site.domains.length

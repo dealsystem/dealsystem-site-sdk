@@ -2,7 +2,44 @@
 
 Frühere Versionen sind in den Release-PRs beschrieben (bis 0.2.6, #21).
 
-## Nicht veröffentlicht → 1.0.0
+## 1.0.1
+
+Patch ohne Vertragsänderung. Befunde aus dem zweiten Kunden-Durchlauf (frischer Mac, Claude Code, SDK 1.0.0).
+
+### create-dealsystem-site
+
+- **Kein Apple-Dialog mehr auf einem frischen Mac.** `/usr/bin/git` ist ohne Command Line Tools ein Platzhalter, der
+  schon bei `git --version` den Installer öffnet. Der Starter prüft auf macOS zuerst ohne Dialog (`xcode-select -p`,
+  `<Pfad>/usr/bin/git`, sonst der erste `git` im PATH außerhalb von `/usr/bin`, auch per Datei-Kennung) und
+  überspringt Git sonst still: „Git ist auf diesem Mac nicht eingerichtet; für die Website nicht nötig.“ Linux und
+  Windows unverändert.
+
+### dealsystem (CLI)
+
+- **`deploy`/`status` sagen, warum welche Version live ist:** „Hochgeladen: Vorschau von Version M – <Adresse>. Noch
+  nicht live.“, „Live ist Version N unter … (<Anlass>)“ mit dem Anlass aus dem CRM (hochgeladener Stand /
+  automatisch mit den Inhalten aus dem CRM neu gebaut / Texte im CRM geändert), dazu „Live-Schalten, Domain und
+  Inhalte im CRM ändert der Inhaber selbst; … Das ist normal.“ `--json` additiv: `data.site.liveVersionTrigger`.
+  Die Versionsliste von `status` markiert Live-Version und Herkunft.
+- **`sync` nennt die Anrede der Website** („Anrede der Website: Sie.“ bzw. „… du.“) und gibt mit `--json`
+  additiv `data.site` aus (`name`, `primaryHost`, `locale`, `salutation`, `company`, `email`, `phone`, `address`).
+- **`upgrade`** zählt Warnungen nur noch (Einzelheiten nennt `check --output build`); Fehler und herabgestufte
+  Warnungen stehen weiter einzeln da.
+- Steuerzeichen aus Server-Texten (Anlass, Versionsliste, Build-Log) werden vollständig entfernt, auch C1/`\u009b`.
+
+### @dealsystem/site (Agenten-Dateien, Docs, Vorlage)
+
+- Kein `git` auf einem Mac ohne Befehlszeilen-Werkzeuge; Git ist für die Website nicht nötig.
+- Mit dem Menschen in seiner Sprache und Anrede, auch in Auswahl-Optionen und Zwischenmeldungen; Website-Texte in der
+  Anrede der Website.
+- Vor Rückfragen `deploy`-Ausgabe bzw. `status` lesen; Änderungen des Inhabers im CRM neutral zusammenfassen.
+- Vorschau nach dem Upload nur kurz prüfen.
+- Lange Wörter umbrechen (`hyphens: auto`, `overflow-wrap: break-word`; Vorlage `app.css`, `BewertungFunnel`),
+  Anschrift mehrzeilig (`white-space: pre-line`).
+- Docs nur bei Bedarf lesen, von `komponenten.md` nur den Abschnitt des Bausteins (weniger Kontext).
+- Bestandsprojekte bekommen die geänderten Skills über `npx dealsystem sync` bzw. `upgrade`.
+
+## 1.0.0
 
 ### @dealsystem/site
 

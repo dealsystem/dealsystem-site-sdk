@@ -1,8 +1,8 @@
 // Legt aus der Vorlage ein neues Projekt an. Ohne Abhängigkeiten, ohne Netz.
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { accessSync, constants, existsSync, realpathSync, statSync } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { basename, delimiter, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** Ordner mit der Vorlage. */
@@ -71,21 +71,111 @@ export const defaultGit = (args, { cwd }) => {
 };
 
 /**
+ * Was die Vorab-Prüfung braucht; alles austauschbar, damit Tests einen Mac ohne Command Line Tools nachstellen können.
+ *
+ * @typedef {{
+ *   platform?: string;
+ *   path?: string;
+ *   xcodeSelect?: () => { status: number | null; stdout: string; error?: Error };
+ *   executable?: (file: string) => string | null;
+ *   fileId?: (file: string) => string | null;
+ * }} GitProbe
+ * `xcodeSelect`: führt `xcode-select -p` aus. `executable`: echter Pfad der Datei, wenn sie ausführbar ist, sonst `null`.
+ * `fileId`: Kennung der Datei (Gerät und Inode), sonst `null`; erkennt den Platzhalter auch über andere Schreibweisen
+ * des Pfads (das Dateisystem von macOS unterscheidet Groß- und Kleinschreibung meist nicht).
+ */
+
+/**
+ * Darf `git` aufgerufen werden, ohne dass etwas aufgeht? Auf macOS ist `/usr/bin/git` ohne Command Line Tools nur ein
+ * Platzhalter, der beim ersten Aufruf den Installations-Dialog von Apple öffnet. Deshalb dort nur, wenn die Command
+ * Line Tools (oder Xcode) eingerichtet sind oder `git` im PATH zuerst auf eine Datei außerhalb von `/usr/bin` zeigt
+ * (z. B. Homebrew). Auf anderen Systemen immer.
+ *
+ * @typedef {() => boolean} GitReady
+ */
+
+/** @type {NonNullable<GitProbe['xcodeSelect']>} */
+const runXcodeSelect = () => {
+	const r = spawnSync('xcode-select', ['-p'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+	return { status: r.status, stdout: r.stdout ?? '', ...(r.error ? { error: r.error } : {}) };
+};
+
+/** @type {NonNullable<GitProbe['executable']>} */
+const executableFile = (file) => {
+	try {
+		if (!statSync(file).isFile()) return null;
+		accessSync(file, constants.X_OK);
+		return realpathSync(file);
+	} catch {
+		return null;
+	}
+};
+
+/** @type {NonNullable<GitProbe['fileId']>} */
+const fileIdentity = (file) => {
+	try {
+		const stat = statSync(file, { bigint: true });
+		return `${stat.dev}:${stat.ino}`;
+	} catch {
+		return null;
+	}
+};
+
+/** Der Platzhalter von Apple, der ohne Command Line Tools den Installations-Dialog öffnet. */
+const MAC_GIT_SHIM = '/usr/bin/git';
+
+/**
+ * @param {GitProbe} [probe]
+ * @returns {boolean}
+ */
+export function gitReady(probe = {}) {
+	if ((probe.platform ?? process.platform) !== 'darwin') return true;
+	const executable = probe.executable ?? executableFile;
+	const fileId = probe.fileId ?? fileIdentity;
+	const shimId = fileId(MAC_GIT_SHIM);
+	/** @param {string} real */
+	const isShim = (real) =>
+		real.toLowerCase().startsWith('/usr/bin/') || (shimId !== null && fileId(real) === shimId);
+	const xcode = (probe.xcodeSelect ?? runXcodeSelect)();
+	const developerDir = xcode.stdout.trim();
+	// Der Ordner kann gelöscht sein, obwohl `xcode-select -p` ihn noch nennt; dann wäre `/usr/bin/git` wieder der Platzhalter.
+	if (!xcode.error && xcode.status === 0 && isAbsolute(developerDir)) {
+		if (executable(join(developerDir, 'usr', 'bin', 'git'))) return true;
+	}
+	for (const entry of (probe.path ?? process.env.PATH ?? '').split(delimiter)) {
+		if (!isAbsolute(entry)) continue;
+		const real = executable(join(entry, 'git'));
+		if (!real) continue;
+		// Der erste Treffer ist das `git`, das tatsächlich startet.
+		return !isShim(real);
+	}
+	return false;
+}
+
+/** Grund, wenn auf einem Mac ohne Command Line Tools kein `git` aufgerufen wird. */
+export const MAC_WITHOUT_GIT =
+	'Git ist auf diesem Mac nicht eingerichtet; für die Website nicht nötig. Kein Repository angelegt.';
+
+/**
  * Legt im neuen Projekt ein Git-Repository an und macht den ersten Commit. Scheitert nie: Ohne Git, in einem
  * bestehenden Repository oder ohne Name und E-Mail in der Git-Konfiguration wird übersprungen, mit Grund. Ändert keine
- * Git-Konfiguration.
+ * Git-Konfiguration. Auf einem Mac ohne Command Line Tools wird `git` gar nicht aufgerufen (siehe {@link gitReady}).
  *
  * @param {string} dir
  * @param {GitRunner} [git]
+ * @param {GitReady} [ready]
  * @returns {GitResult}
  */
-export function initGit(dir, git = defaultGit) {
+export function initGit(dir, git = defaultGit, ready = gitReady) {
+	if (!ready()) {
+		return { initialized: false, committed: false, reason: MAC_WITHOUT_GIT };
+	}
 	const version = git(['--version'], { cwd: dir });
 	if (version.error || version.status !== 0) {
 		return {
 			initialized: false,
 			committed: false,
-			reason: 'Git ist nicht installiert; kein Repository angelegt.',
+			reason: 'Git ist nicht installiert; für die Website nicht nötig. Kein Repository angelegt.',
 		};
 	}
 	const inside = git(['rev-parse', '--is-inside-work-tree'], { cwd: dir });
@@ -133,7 +223,8 @@ export function initGit(dir, git = defaultGit) {
  * vorhandene Dateien werden nie überschrieben.
  *
  * @param {string} targetDir
- * @param {{ git?: GitRunner | false }} [options] `git: false` legt kein Repository an (Tests).
+ * @param {{ git?: GitRunner | false; gitReady?: GitReady }} [options] `git: false` legt kein Repository an (Tests);
+ *   `gitReady` ersetzt die Vorab-Prüfung (Tests).
  * @returns {Promise<{ dir: string; name: string; git: GitResult }>}
  */
 export async function scaffold(targetDir, options = {}) {
@@ -172,6 +263,6 @@ export async function scaffold(targetDir, options = {}) {
 						committed: false,
 						reason: 'Im Ordner liegt schon ein Git-Repository; nichts geändert.',
 					}
-				: initGit(dir, options.git ?? defaultGit);
+				: initGit(dir, options.git ?? defaultGit, options.gitReady ?? gitReady);
 	return { dir, name, git };
 }

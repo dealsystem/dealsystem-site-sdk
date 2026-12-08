@@ -184,6 +184,89 @@ describe('Wegweiser', () => {
 	});
 });
 
+// Kunden-Testlauf 12/2026 (frischer Mac, Claude Code): Git-Download, gemischte Anrede, Statusnotizen auf
+// Englisch, Verdacht wegen CRM-Änderungen des Inhabers, minutenlanges Durchklicken, überlaufende Karten.
+describe('Befunde aus dem Kunden-Testlauf', () => {
+	const skill = (name: string) =>
+		readFile(join(ROOT, `packages/create/template/.claude/skills/${name}/SKILL.md`), 'utf8');
+
+	it('git nur in einem bestehenden Repository und auf dem Mac nur mit Befehlszeilen-Werkzeugen', async () => {
+		expect(block).toMatch(
+			/`git` nur in einem bestehenden Git-Repository, auf dem Mac nur, wenn `xcode-select -p` gelingt und dort `usr\/bin\/git` liegt/,
+		);
+		expect(await skill('aktualisieren')).toMatch(
+			/schon ein Git-Repository[\s\S]*`xcode-select -p` gelingt und unter dem genannten Pfad `usr\/bin\/git` liegt/,
+		);
+		expect(await docs('ablauf.md')).toMatch(
+			/`xcode-select -p` gelingt und unter dem genannten Pfad `usr\/bin\/git` liegt/,
+		);
+		expect(await docs('ablauf.md')).toMatch(/rufst du kein `git` auf/);
+		for (const name of await readdir(join(ROOT, 'packages/create/template/.claude/skills'))) {
+			const text = await skill(name);
+			if (/\bgit\b|Git-Repository/.test(text)) expect(text, name).toContain('xcode-select -p');
+		}
+	});
+
+	it('Sprache und Anrede des Menschen auch in Auswahl-Optionen und Zwischenmeldungen; Website in ihrer Anrede', async () => {
+		expect(block).toContain(
+			'Sprich in seiner Sprache und Anrede, auch in Auswahl-Optionen und Zwischenmeldungen',
+		);
+		// `sync` nennt die Anrede als Textzeile, Rückfall ist der Schnappschuss.
+		expect(block).toContain('Website-Texte in der Anrede aus der Zeile „Anrede der Website: …“ von `sync`');
+		for (const text of [await docs('ablauf.md'), await skill('erster-entwurf')]) {
+			expect(text).toMatch(/„Anrede\s+der Website: /);
+			expect(text).toContain('`site.salutation` bzw. `legal.*` in `.dealsystem/content.json`');
+		}
+		expect(await skill('erster-entwurf')).toMatch(
+			/Frage-Karten deines Werkzeugs\) stehen in \*\*seiner\*\* Anrede/,
+		);
+	});
+
+	it('vor Rückfragen den Stand lesen; CRM-Änderungen des Inhabers sind normal; Vorschau nur kurz prüfen', async () => {
+		expect(block).toMatch(/vor Rückfragen `status` lesen; was er im CRM schon tat, ist normal/);
+		expect(block).toMatch(/Vorschau nur kurz prüfen/);
+		const text = await skill('veroeffentlichen');
+		expect(text).toMatch(/Vor jeder Rückfrage den Stand lesen/);
+		expect(text).toMatch(/ist das normal/);
+		expect(text).toMatch(/Nicht nachforschen, nicht fragen, wer das war/);
+		expect(text).toMatch(/Vorschau nur kurz prüfen/);
+		expect(text.indexOf('Vor jeder Rückfrage den Stand lesen')).toBeLessThan(
+			text.indexOf('Soll ich die Seite so'),
+		);
+	});
+
+	it('lange Wörter umbrechen, Anschrift mehrzeilig', async () => {
+		const html = await readFile(join(ROOT, 'packages/create/template/src/app.html'), 'utf8');
+		expect(html).toContain('<html lang="de">');
+		const css = await readFile(join(ROOT, 'packages/create/template/src/app.css'), 'utf8');
+		expect(css).toMatch(/hyphens: auto;\s*overflow-wrap: break-word;/);
+		expect(css).not.toContain('anywhere');
+		const funnel = await readFile(
+			join(ROOT, 'packages/create/template/.claude/skills/funnel-mehrstufig/BewertungFunnel.svelte'),
+			'utf8',
+		);
+		expect(funnel).toMatch(/hyphens: auto;\s*overflow-wrap: break-word;/);
+		expect(funnel).not.toContain('anywhere');
+		for (const name of ['erster-entwurf', 'neue-seite', 'funnel-mehrstufig']) {
+			expect(await skill(name), name).toMatch(/hyphens: auto/);
+		}
+		for (const text of [
+			await skill('erster-entwurf'),
+			await skill('neue-seite'),
+			await docs('gestaltung.md'),
+		]) {
+			expect(text).toContain('white-space: pre-line');
+		}
+	});
+
+	it('Skills schicken nicht pauschal in die großen Nachschlage-Seiten', async () => {
+		expect(block).toContain('von `komponenten.md` nur den Abschnitt des Bausteins');
+		for (const name of ['website-planen', 'erster-entwurf', 'veroeffentlichen']) {
+			expect(await skill(name), name).toMatch(/^Nur bei Bedarf: /m);
+		}
+	});
+});
+
 describe('Detailseiten', () => {
 	it('regeln.md nennt jede Regel des Katalogs mit ihrer Korrektur', async () => {
 		const page = await docs('regeln.md');
@@ -251,7 +334,10 @@ describe('Detailseiten', () => {
 			expect(text).toContain('website-planen');
 		}
 		// Nur Quellen, die es gibt; jede Ziel-Zeile nennt ihre Bausteine.
-		for (const url of [...planen.matchAll(/\((https:\/\/[^)\s]+)\)/g)].map((m) => m[1]!)) {
+		// Jede URL im Skill, unabhängig davon, ob sie einzeln in Klammern oder als Liste steht.
+		const urls = [...planen.matchAll(/https?:\/\/[^\s),]+/g)].map((m) => m[0]);
+		expect(urls.length).toBeGreaterThanOrEqual(5);
+		for (const url of urls) {
 			expect(url).toMatch(/^https:\/\/(www\.nngroup\.com|developers\.google\.com)\//);
 		}
 		for (const ziel of [

@@ -98,6 +98,11 @@ Die Bausteine sind darauf ausgelegt. Für eigene Teile der Seite gilt:
 - Bedienelemente sind mindestens 44 × 44 Pixel groß.
 - Farbe ist nie das einzige Merkmal für eine Bedeutung.
 - Text lässt sich auf 200 % vergrößern, ohne dass etwas abgeschnitten wird. Kein `user-scalable=no`.
+- Lange deutsche Wörter („Renovierungsbedürftig“) laufen nicht über Karten, Knöpfe und Auswahl-Optionen
+  hinaus: dort `hyphens: auto` und `overflow-wrap: break-word`. Nicht `anywhere`: Damit schrumpfen
+  Flex-Elemente auf einzelne Buchstaben („Kontak|t“). Silbentrennung braucht `<html lang="de">`
+  (steht im Starter in `src/app.html`); der Starter setzt beides in `app.css` für Überschriften, Knöpfe und
+  Beschriftungen.
 - Bewegung sparsam einsetzen und bei `prefers-reduced-motion` abschalten.
 - Kein Video oder Ton startet von selbst.
 
@@ -132,15 +137,22 @@ Für die Anfahrt gibt es genau eine Karte: `<MapEmbed>` mit OpenStreetMap.
 </script>
 
 <Text key="kontakt.anfahrt.titel" default="Anfahrt" as="h2" label="Überschrift Anfahrt" group="Kontakt" />
-{#if data.site.address}<p>{data.site.address}</p>{/if}
+{#if data.site.address}<p class="adresse">{data.site.address}</p>{/if}
 <MapEmbed lat={53.8676} lon={10.6866} title="Unser Büro in der Lübecker Altstadt" />
+
+<style>
+	.adresse {
+		white-space: pre-line;
+	}
+</style>
 ```
 
 - `lat` und `lon` sind die Koordinaten als Dezimalzahlen. Kennst du sie nicht sicher, frag den Kunden: Er
   findet sie auf openstreetmap.org (Adresse suchen, Rechtsklick auf den Ort, „Adresse anzeigen“). Rate sie
   nicht; eine Markierung am falschen Haus ist schlimmer als keine Karte.
 - Die Karte lädt erst nach „Karte anzeigen“. Der Link „Karte in OpenStreetMap öffnen“ steht immer da.
-- Die Adresse daneben kommt aus dem CRM (`data.site.address`), nicht aus dem Code.
+- Die Adresse daneben kommt aus dem CRM (`data.site.address`), nicht aus dem Code. Sie ist mehrzeilig;
+  ohne `white-space: pre-line` steht „Musterweg 12 53721 Siegburg“ in einer Zeile.
 - Wünscht der Kunde ausdrücklich Google Maps, nimm `<Embed>` mit der Vorlage `google-maps` und der Adresse
   aus Google Maps → Teilen → Karte einbetten (`extern.md`). Ohne diese Adresse bleibt es bei `<MapEmbed>`.
 

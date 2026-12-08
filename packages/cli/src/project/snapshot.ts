@@ -81,6 +81,48 @@ function renamedTargets(items: readonly { key: string; renamedFrom: readonly str
 const obj = (v: unknown): Json => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Json) : {});
 
 /**
+ * Angaben zur Website aus dem Schnappschuss für `sync` (`--json`: `data.site`). Positivliste: `name`, `primaryHost`,
+ * `locale`, `salutation` aus `site`; Firmendaten (`company`, `email`, `phone`, `address`) aus `legal`. Die Rechtstexte
+ * selbst nicht. Werte unverändert (die Anschrift mit Zeilenumbrüchen); leere oder fehlende sind `null`.
+ */
+export interface SnapshotSite {
+	name: string | null;
+	primaryHost: string | null;
+	locale: string | null;
+	/** Anrede der Besucher; `null`, wenn der Schnappschuss keine nennt. Unbekannte Werte gelten wie im SDK als `sie`. */
+	salutation: 'sie' | 'du' | null;
+	company: string | null;
+	email: string | null;
+	phone: string | null;
+	address: string | null;
+}
+
+export function snapshotSite(snapshot: unknown): SnapshotSite {
+	const s = obj(snapshot);
+	const site = obj(s.site);
+	const legal = obj(s.legal);
+	// Unverändert weitergeben (die Anschrift kann Zeilenumbrüche haben); nur leer wird `null`.
+	const text = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+	const salutation = site.salutation;
+	return {
+		name: text(site.name),
+		primaryHost: text(site.primaryHost),
+		locale: text(site.locale),
+		salutation: salutation === undefined || salutation === null ? null : salutation === 'du' ? 'du' : 'sie',
+		company: text(legal.company),
+		email: text(legal.email),
+		phone: text(legal.phone),
+		address: text(legal.address),
+	};
+}
+
+/** Textzeile zur Anrede für `sync`; `null`, wenn der Schnappschuss keine nennt. */
+export function salutationLine(site: SnapshotSite | null): string | null {
+	if (!site?.salutation) return null;
+	return `Anrede der Website: ${site.salutation === 'du' ? 'du' : 'Sie'}.`;
+}
+
+/**
  * Vergleicht den Stand im CRM (Schnappschuss) mit der Konfiguration und den Slots im Code. Ein Schlüssel, den das
  * CRM noch unter altem Namen kennt und den die Konfiguration per `renamedFrom` nennt, ist keine Abweichung: Das CRM
  * zieht Einstellungen und Einträge mit, sobald die Version live ist.

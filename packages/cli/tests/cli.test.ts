@@ -289,6 +289,68 @@ describe('sync', () => {
 		expect(readFileSync(join(project, '.dealsystem/content.json'), 'utf8')).toBe(content);
 	});
 
+	it('nennt die Anrede der Website und gibt Anrede und Firmendaten in data.site aus', async () => {
+		const content = server.state.content as Record<string, unknown>;
+		// Ohne Anrede im Schnappschuss: keine Zeile, `salutation: null`.
+		const without = await runCli(io, 'sync', '--json');
+		expect(without.json.data.site).toEqual({
+			name: 'Muster Immobilien',
+			primaryHost: 'muster.sites.example',
+			locale: 'de',
+			salutation: null,
+			company: null,
+			email: null,
+			phone: null,
+			address: null,
+		});
+		expect((await runCli(io, 'sync')).stdout).not.toContain('Anrede der Website');
+
+		server.state.content = {
+			...content,
+			site: { ...(content.site as object), salutation: 'du' },
+			legal: {
+				company: 'Muster GmbH',
+				email: 'info@muster.example',
+				phone: '',
+				address: 'Hauptstr. 1\n12345 Musterstadt',
+				imprintHtml: '<p>Impressum</p>',
+				privacyHtml: '<p>Datenschutz</p>',
+			},
+		};
+		const du = await runCli(io, 'sync');
+		expect(du.stdout).toContain('Anrede der Website: du.');
+		const json = await runCli(io, 'sync', '--json');
+		expect(json.json.data.site).toEqual({
+			name: 'Muster Immobilien',
+			primaryHost: 'muster.sites.example',
+			locale: 'de',
+			salutation: 'du',
+			company: 'Muster GmbH',
+			email: 'info@muster.example',
+			phone: null,
+			address: 'Hauptstr. 1\n12345 Musterstadt',
+		});
+		expect(JSON.stringify(json.json.data.site)).not.toContain('Impressum');
+
+		// Offline mit vorhandener content.json: dieselbe Zeile, aus der lokalen Kopie.
+		server.state.content = { ...content, site: { ...(content.site as object), salutation: 'sie' } };
+		await runCli(io, 'sync');
+		const sie = await runCli(io, 'sync', '--json');
+		expect(sie.json.data.site).toMatchObject({ salutation: 'sie', company: null, address: null });
+		const offline = await runCli(io, 'sync', '--offline');
+		expect(offline.stdout).toContain('Anrede der Website: Sie.');
+		const offlineJson = await runCli(io, 'sync', '--offline', '--json');
+		expect(offlineJson.json.data.site).toMatchObject({ name: 'Muster Immobilien', salutation: 'sie' });
+		// Unbekannter Wert: wie im SDK die Standard-Anrede.
+		server.state.content = { ...content, site: { ...(content.site as object), salutation: 'ihr' } };
+		expect((await runCli(io, 'sync', '--json')).json.data.site.salutation).toBe('sie');
+
+		// Offline ohne content.json: `site: null`, keine Zeile.
+		rmSync(join(project, '.dealsystem/content.json'));
+		const none = await runCli(io, 'sync', '--offline', '--json');
+		expect(none.json.data.site).toBeNull();
+	});
+
 	it('legt src/dealsystem.d.ts an, falls sie fehlt, und lässt eine vorhandene in Ruhe', async () => {
 		const first = await runCli(io, 'sync', '--json');
 		expect(first.json.data.typesFileCreated).toBe(true);
@@ -1555,6 +1617,7 @@ describe('Stand der Seite in deploy und status', () => {
 			status: 'active',
 			live: false,
 			liveVersionNumber: null,
+			liveVersionTrigger: null,
 			legalMissing: [],
 			publicUrl: 'https://kunde.de',
 		});
@@ -1598,6 +1661,91 @@ describe('Stand der Seite in deploy und status', () => {
 		// Additiv: `liveVersion` bleibt die Live-Version als Objekt, wie vor 1.0.
 		expect(r.json.data.site.liveVersion).toMatchObject({ id: 'v1', number: 1 });
 		expect((await runCli(io, 'status')).stdout).toContain('Adresse: https://kunde.de');
+	});
+
+	// Persona-Test: Der Inhaber hatte im CRM live geschaltet und Inhalte geändert (Versionen automatisch gebaut). Nach dem
+	// nächsten deploy las der Agent „Live: Version 5“ und hielt das für etwas Unerwartetes.
+	it('Live-Version aus dem CRM: deploy und status nennen den Anlass und dass das normal ist', async () => {
+		await runCli(io, 'deploy', '--publish', '--confirm');
+		const upload = (await runCli(io, 'deploy')).stdout;
+		expect(upload).toContain(
+			'Live ist Version 1 unter https://muster.sites.example (hochgeladener Stand, live geschaltet per `publish` oder im CRM).',
+		);
+		server.state.versions.push({
+			...server.state.versions[0]!,
+			id: 'v-content',
+			number: 3,
+			trigger: 'content',
+			message: 'Hauptdomain\u001b[31m um\u009b2Jgestellt\u0085',
+			status: 'ready',
+		});
+		server.state.sites[0]!.liveVersionId = 'v-content';
+
+		const r = await runCli(io, 'deploy');
+		expect(r.code).toBe(0);
+		const lines = r.stdout.split('\n');
+		expect(lines[0]).toMatch(/^Hochgeladen: Vorschau von Version 4 – \S+\. Noch nicht live\.$/);
+		expect(r.stdout).toContain(
+			'Live ist Version 3 unter https://muster.sites.example (automatisch mit den aktuellen Inhalten aus dem CRM neu gebaut; Anlass: Hauptdomain umgestellt).',
+		);
+		expect(r.stdout).toContain(
+			'Live-Schalten, Domain und Inhalte im CRM ändert der Inhaber selbst; dabei entstehen neue Versionen. Das ist normal.',
+		);
+		expect(r.stdout).toContain('Deine Vorschau ist mit den aktuellen Inhalten aus dem CRM gebaut.');
+		expect(r.stdout).not.toContain('\u001b');
+		expect(r.stdout).not.toContain('Live: Version');
+
+		const json = await runCli(io, 'deploy', '--json');
+		expect(json.json.data.site).toMatchObject({
+			live: true,
+			liveVersionNumber: 3,
+			liveVersionTrigger: 'content',
+		});
+
+		const status = await runCli(io, 'status');
+		expect(status.stdout).toContain(
+			'Live: Version 3 (automatisch mit den aktuellen Inhalten aus dem CRM neu gebaut; Anlass: Hauptdomain umgestellt)',
+		);
+		expect(status.stdout).toContain('dabei entstehen neue Versionen. Das ist normal.');
+		expect(status.stdout).not.toContain('\u001b');
+		expect(status.stdout).not.toContain('\u009b');
+		expect(status.stdout).toMatch(/^ {2}3 {2}ready {2}live {2}automatisch neu gebaut \(CRM\)/m);
+		expect(status.stdout).toMatch(/^ {2}5 {2}ready {2}hochgeladen/m);
+		const statusJson = await runCli(io, 'status', '--json');
+		expect(statusJson.json.data.site).toMatchObject({ liveVersionTrigger: 'content', liveVersionNumber: 3 });
+		expect(statusJson.json.data.site.liveVersion).toMatchObject({ trigger: 'content' });
+
+		server.state.versions.push({
+			...server.state.versions[0]!,
+			id: 'v-patch',
+			number: 6,
+			trigger: 'patch',
+			message: null,
+		});
+		server.state.sites[0]!.liveVersionId = 'v-patch';
+		expect((await runCli(io, 'deploy')).stdout).toContain(
+			'Live ist Version 6 unter https://muster.sites.example (Texte im CRM geändert, ohne Neubau übernommen).',
+		);
+
+		// Unbekannter Auslöser, der wie eine Objekt-Eigenschaft heißt: keine Angabe, kein „[object …]“.
+		server.state.versions.push({
+			...server.state.versions[0]!,
+			id: 'v-odd',
+			number: 8,
+			trigger: 'constructor',
+			message: 'Fremd\u009b31mer Text\u001b]0;Titel\u0007',
+		});
+		server.state.sites[0]!.liveVersionId = 'v-odd';
+		const odd = await runCli(io, 'status');
+		expect(odd.stdout).toContain('Live: Version 8\n');
+		expect(odd.stdout).toMatch(/^ {2}8 {2}ready {2}live {2}\S+ {2}Fremder Text$/m);
+		expect(odd.stdout).not.toContain('function');
+		expect(odd.stdout).not.toContain('\u001b');
+		expect(odd.stdout).not.toContain('\u009b');
+		expect(odd.stdout).not.toContain('\u0007');
+		expect((await runCli(io, 'deploy')).stdout).toContain(
+			'Live ist Version 8 unter https://muster.sites.example.',
+		);
 	});
 
 	it('deploy nennt Dateien im Projektordner, die nicht hochgeladen werden', async () => {
@@ -1782,6 +1930,35 @@ describe('upgrade', () => {
 		expect(r.stdout).toContain('sync --fix-config --offline (nicht angemeldet oder kein Netz): ok');
 		expect(r.stdout).toContain('svelte.config.js:3 – Alt. – Neu. [STR-008, Fehler]');
 		expect(r.stdout).toContain('Behebe die Fehler');
+	});
+
+	it('nennt Warnungen nur als Zahl; einzeln stehen sie im nächsten Schritt (check --output build)', async () => {
+		installPackages('1.0.0', '1.0.0');
+		const warning = {
+			rule: 'QUA-012',
+			severity: 'warning',
+			file: 'dealsystem.config.ts',
+			line: 22,
+			column: null,
+			message: 'Das Feld "Preis" klingt nach einer Zahl.',
+			fix: "Nutze `type: 'number'`.",
+		};
+		fakeProcesses([
+			{ exitCode: 0, output: answer('sync', {}) },
+			{ exitCode: 0, output: answer('check', { ...passedCheck, warnings: [warning] }) },
+		]);
+		const r = await runCli(io, 'upgrade');
+		expect(r.code).toBe(0);
+		expect(r.stdout).not.toContain('klingt nach einer Zahl');
+		expect(r.stdout).toContain('Quelltext geprüft: 0 Fehler, 1 Warnung.');
+		expect(r.stdout).toContain('Die Warnungen im Einzelnen nennt `npx dealsystem check --output build`');
+		fakeProcesses([
+			{ exitCode: 0, output: answer('sync', {}) },
+			{ exitCode: 0, output: answer('check', { ...passedCheck, warnings: [warning] }) },
+		]);
+		// `--json` bleibt vollständig.
+		const json = await runCli(io, 'upgrade', '--json');
+		expect(json.json.data.check.result.warnings).toHaveLength(1);
 	});
 
 	it('npm install scheitert: nichts weiter, Log als fremder Text', async () => {
